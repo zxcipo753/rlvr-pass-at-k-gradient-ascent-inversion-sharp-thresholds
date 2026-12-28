@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+type: dataset
+message: "Please cite this version of the paper and its verification materials."
+title: "Sharp Thresholds for Pass@k Gradient Ascent and Inversion in RLVR"
+version: "1.0.0"
+date-released: "2026-12-28"
+authors:
+  - given-names: Peiwei
+    family-names: Wu
+    orcid: "https://orcid.org/0009-0008-3096-1669"
+  - given-names: Qian
+    family-names: Peng
+    orcid: "https://orcid.org/0009-0009-2486-2485"
+    email: "qianpeng@student.unimelb.edu.au"
+contact:
+  - given-names: Qian
+    family-names: Peng
+    email: "qianpeng@student.unimelb.edu.au"
+repository-code: "https://github.com/zxcipo753/rlvr-pass-at-k-gradient-ascent-inversion-sharp-thresholds"
+url: "https://github.com/zxcipo753/rlvr-pass-at-k-gradient-ascent-inversion-sharp-thresholds"
+abstract: >-
+  A step along the Pass@1 gradient can decrease Pass@k even when each prompt
+  has success probability at most 1/k. We characterize the independent
+  binomial pilot weights that guarantee a uniform positive ascent margin
+  under spectral bounds on the prompt gradient Gram matrix. Two prompts
+  determine the worst margin. Among nonnegative rules, paying only for zero
+  successes is optimal. For signed rules we derive a two-regime law for the
+  least second moment at fixed scale. The accompanying verifier uses exact
+  rational arithmetic to certify three cost intervals for pilots of size
+  twelve and to test inversion on a common pair of prompts.
+keywords:
+  - "Pass@k"
+  - reinforcement learning with verifiable rewards
+  - gradient ascent
+  - binomial sampling
+  - polynomial approximation
+  - second moments

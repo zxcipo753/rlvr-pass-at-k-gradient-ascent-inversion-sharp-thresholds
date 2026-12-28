@@ -1,0 +1,765 @@
+% Version 1.0.0. Self-contained source. Run pdfLaTeX twice.
+\documentclass[11pt,letterpaper,twoside]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,textwidth=6.16in,textheight=9.00in,centering,
+            headheight=14pt,headsep=17pt,footskip=28pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype}
+\usepackage[hidelinks,bookmarksnumbered,pdfdisplaydoctitle]{hyperref}
+\hypersetup{
+  pdftitle={Sharp Thresholds for Pass@k Gradient Ascent and Inversion in RLVR},
+  pdfauthor={Peiwei Wu and Qian Peng},
+  pdfsubject={Uniform ascent and the cost of signed binomial pilot weights, v1.0.0},
+  pdfkeywords={Pass@k, RLVR, gradient inversion, binomial sampling, polynomial approximation}}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\urlstyle{same}
+\raggedbottom
+\setlength{\parindent}{1.25em}
+\setlength{\emergencystretch}{1em}
+\setlength{\skip\footins}{14pt plus 3pt minus 2pt}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\makeatletter
+\def\ps@paper{%
+  \def\@oddhead{\small\scshape Pass@k gradient ascent and inversion\hfil\normalfont\small\thepage}%
+  \def\@evenhead{\normalfont\small\thepage\hfil\scshape Peiwei Wu and Qian Peng}%
+  \let\@oddfoot\@empty\let\@evenfoot\@empty}
+\makeatother
+\pagestyle{paper}
+
+\newtheorem{theorem}{Theorem}
+\newcommand{\pass}{Pass@\(k\)}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\A}{\mathcal{A}}
+\newcommand{\B}{\mathcal{B}}
+\newcommand{\cost}{\mathcal{E}}
+\newcommand{\Mw}{M_{\mathrm{win}}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\binlaw}{\operatorname{Bin}}
+\newcommand{\R}{\mathbb{R}}
+
+\title{\bfseries\boldmath\LARGE Sharp Thresholds for Pass@\(k\) Gradient Ascent\\[3pt]
+       and Inversion in RLVR}
+\author{Peiwei Wu \and Qian Peng\thanks{Corresponding author.
+  \href{mailto:qianpeng@student.unimelb.edu.au}{\texttt{qianpeng@student.unimelb.edu.au}}}}
+\date{December 28, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A step along the Pass@1 gradient can decrease \pass{} even when every
+prompt has success probability at most \(1/k\). We characterize weights
+based on \(m<k-1\) independent pilot trials that guarantee a uniform
+positive ascent margin. For prompt gradient Gram matrices between
+\(I\) and \(\kappa I\), ascent holds exactly when the expected weight
+approximates \((1-p)^{k-1}\), up to positive scale, with relative error
+strictly below \(\tau=2\sqrt{\kappa}/(\kappa+1)\). Two prompts establish
+necessity. Among nonnegative rules, paying only for zero successes is
+optimal. For signed rules we fix the scale and bound the least second
+moment \(M\) within constant factors of a truncated exponential sum.
+If \(D\ln D=\ln(1/\tau)\), \(D\to\infty\), \(D^2=o(m)\) and
+\((k-1)/(mD)\to\rho>0\), then \(\ln M/D\) tends to \(\rho\) for
+\(\rho\le1\) and to \(1+\ln\rho\) for \(\rho\ge1\). Exact rational
+certificates give finite bounds for three pilots of size twelve.
+\end{abstract}
+
+\section{The ascent problem}\label{sec:model}
+
+In reinforcement learning with verifiable rewards (RLVR), a prompt has
+a probability \(p\) of success on one draw. The probability of at least
+one success in \(k\) independent draws is \(1-(1-p)^k\). Its derivative
+with respect to \(p\) is largest on the hardest prompts. When prompt
+gradients point in competing directions, this difference in weights
+can reverse the sign of a directional derivative.
+
+\paragraph{A two-prompt inversion.}
+Let \(n=k-1\), \(F(p)=(1-p)^n\) and \(k\ge49\). Take probabilities
+\(p_i\), masses \(\mu_i\) and the Gram matrix \(G\) of gradients \(v_i=\nabla p_i\)
+as follows.
+\[
+ (p_1,p_2)=\left(\frac{1}{32k},\frac1k\right),\qquad
+ \mu=\left(\frac38,\frac58\right)^\top,\qquad
+ G=\begin{pmatrix}13&-12\\-12&13\end{pmatrix}.
+\]
+The eigenvalues are \(1\) and \(25\). Along the population Pass@1 gradient
+\(\sum_i\mu_i v_i\), the Pass@1 derivative is \(\mu^\top G\mu>0\).
+The population \pass{} derivative along the same direction is
+\[
+ \frac{k}{64}\bigl(145F(p_2)-63F(p_1)\bigr)<0.
+\]
+Indeed, the first three terms of the binomial expansion of
+\(F(p_1)/F(p_2)=(1+31/(32n))^n\) sum to more than \(145/63\) for
+\(n\ge48\). How many pilot trials suffice to prevent such inversions?
+
+\subsection{Local model and uniform margin}\label{sec:local}
+
+Fix integers \(1\le m<n=k-1\), a number \(\kappa>1\) and the window
+\(I_k=[0,1/k]\). Allow any finite number of prompts with
+\(p_i\in(0,1/k]\) and \(\mu_i>0\) summing to one. At the evaluation
+point their gradients have Gram matrix \(G=(v_i^\top v_j)_{ij}\)
+satisfying \(I\preceq G\preceq\kappa I\). The dimension is unrestricted.
+The population objective and gradient are
+\[
+ \sum_i\mu_i[1-(1-p_i)^k],\qquad
+ k\sum_i u_i v_i,\qquad u_i=\mu_i F(p_i).
+\]
+For each prompt draw \(J\sim\binlaw(m,p)\) independently of an unbiased
+estimate of its gradient, or use the exact gradient. A common count rule
+\(b=(b_0,\ldots,b_m)\in\R^{m+1}\) multiplies that gradient by \(b_J\).
+The expected update is \(\sum_i z_i v_i\), where
+\[
+ w(p)=\E_p b_J=\sum_{j=0}^m b_j\binom mj p^j(1-p)^{m-j},\qquad
+ z_i=\mu_i w(p_i),\qquad r(p)=\frac{w(p)}{F(p)}.
+\]
+Since \(w\) has degree at most \(m<n\), it cannot reproduce \(F\)
+on the window. The derivative along the expected update is
+\(k u^\top Gz\). We require a \emph{uniform positive margin}
+\[
+ \A(b)=\inf_{\text{models}}\frac{u^\top Gz}{\norm{u}_2\norm{z}_2}>0.
+\]
+A rule that gives \(z=0\) in any model is ineligible. Write
+\(a=\min_{I_k}r\) and \(c=\max_{I_k}r\). We include \(p=0\) in these
+extrema by continuity. Actual prompts always have positive probability.
+
+\subsection{Sharp thresholds and the cost of signed weights}
+Define
+\[
+ \tau=\frac{2\sqrt\kappa}{\kappa+1},\qquad
+ R_\kappa=\left(\frac{\sqrt\kappa+1}{\sqrt\kappa-1}\right)^2.
+\]
+\begin{theorem}[Uniform ascent]\label{thm:angle}
+The following conditions are equivalent.
+\begin{enumerate}
+ \setlength{\itemsep}{0pt}
+ \item The rule has uniform positive margin.
+ \item \(a>0\) and \(c/a<R_\kappa\).
+ \item There exists \(\gamma>0\) such that
+       \(\sup_{p\in I_k}|\gamma r(p)-1|<\tau\).
+\end{enumerate}
+For \(a>0\) the exact margin is
+\begin{equation}\label{eq:margin}
+ \A(b)=\frac{\kappa+1}{2}\frac{2\sqrt{ac}}{a+c}
+                     -\frac{\kappa-1}{2}.
+\end{equation}
+Among nonnegative rules with \(a>0\), the minimum of \(c/a\) is
+\((k/n)^{n-m}\). Only a positive multiple of the zero-success indicator
+achieves it.
+\end{theorem}
+
+A positive rescaling preserves the margin and can make the second
+moment arbitrarily small. To give the cost a definite scale, absorb
+\(\gamma\) into \(b\) and set
+\[
+ \B=\{b\in\R^{m+1}:\sup_{I_k}|r-1|<\tau\},\qquad
+ M=\inf_{b\in\B}\E_{1/k} b_J^2,\qquad
+ \Mw=\inf_{b\in\B}\sup_{p\in I_k}\E_p b_J^2 .
+\]
+We take \(\inf\varnothing=+\infty\). The open band need not contain
+a minimizer. Each cost includes the squared mean of the pilot weight.
+
+\begin{theorem}[Signed pilot cost]\label{thm:cost}
+Let \(\lambda=n/m\) and let \(D>1\) solve \(D\ln D=\ln(1/\tau)\).
+Suppose
+\[
+ \kappa\longrightarrow\infty,\qquad D^2=o(m),\qquad
+ \lambda/D\longrightarrow\rho\in(0,\infty).
+\]
+Both costs are eventually finite, \(\Mw/M\to1\), and
+\begin{equation}\label{eq:rate}
+ \lim\frac{\ln M}{D}=\lim\frac{\ln \Mw}{D}
+ =\begin{cases}
+   \rho & 0<\rho\le1,\\
+   1+\ln\rho & 1\le\rho<\infty .
+ \end{cases}
+\end{equation}
+\end{theorem}
+
+\paragraph{A finite comparison.}
+Define the interpolation order and the truncated exponential sum by
+\[
+ s=\min\{q\in\mathbb{Z}_{\ge1}:4^q q!\,\tau\ge8\},\qquad
+ d=s-1,\qquad S_d(\lambda)=\sum_{j=0}^d\frac{\lambda^j}{j!}.
+\]
+For every \(d\ge12\) and \(m\ge s^2\) we will prove
+\begin{equation}\label{eq:comparison}
+ \frac{S_d(\lambda)}{288\exp(2d/\lambda)(1+\lambda/d)}
+       \ \le\ M\ \le\ 2e^2 S_d(\lambda).
+\end{equation}
+In the regime of Theorem~\ref{thm:cost}, this gives
+\(\ln M=\ln S_d(\lambda)+O(1)\) uniformly for \(\lambda/D\) in
+compact subintervals of \((0,\infty)\).
+
+The term \(\lambda^j/j!\) measures the cost of matching order \(j\)
+in a likelihood expansion. The terms increase up to order \(\lambda\),
+but the required accuracy only forces orders up to about \(D\). The
+location of the largest required term explains the change in
+\eqref{eq:rate}. The main difficulty is to show that higher orders
+cannot jointly supply the required accuracy at much lower cost.
+
+\section{The worst direction uses two prompts}\label{sec:angle}
+
+\paragraph{Minimizing over Gram matrices.}
+Write \(x=u/\norm{u}_2\) and \(y=z/\norm{z}_2\).
+Since \(x+y\) and \(x-y\) are orthogonal, polarization gives
+\begin{equation}\label{eq:polar}
+ x^\top Gy\ge
+ \frac{\norm{x+y}_2^2-\kappa\norm{x-y}_2^2}{4}
+ =\frac{\kappa+1}{2}x^\top y-\frac{\kappa-1}{2}.
+\end{equation}
+Equality holds if \(G\) acts by \(\kappa\) along \(x-y\) and by \(1\)
+on its orthogonal complement. Take \(G=I\) if \(x=y\).
+The columns of \(G^{1/2}\) realize the prescribed gradients. They can
+even arise from a common differentiable probability model. With
+\(\sigma(t)=(1+e^{-t})^{-1}\), set
+\[
+ p_i(\theta)=\sigma\!\left(\ln\frac{p_i}{1-p_i}
+                   +\frac{v_i^\top\theta}{p_i(1-p_i)}\right).
+\]
+At \(\theta=0\) the probabilities and gradients are exactly \(p_i,v_i\).
+
+\paragraph{Minimizing the cosine.}
+One prompt with \(G=I\) forces \(w(p)>0\) at each admissible \(p\).
+First suppose \(a>0\). Let a random variable \(R\) take values
+\(r(p_i)\) with probabilities \(q_i=u_i^2/\norm{u}_2^2\), and write
+\(h=\E_q R\). Since \((R-a)(R-c)\le0\),
+\[
+ (x^\top y)^2=\frac{h^2}{\E_q R^2}
+ \ge\frac{h^2}{(a+c)h-ac}\ge\frac{4ac}{(a+c)^2}.
+\]
+The last inequality reduces to \(((a+c)h-2ac)^2\ge0\).
+For two admissible probabilities with ratios \(A,C>0\), choose
+\begin{equation}\label{eq:pair}
+ (\mu_1,\mu_2)\ \propto\
+ \left(\frac{\sqrt C}{F(p_1)},\frac{\sqrt A}{F(p_2)}\right),\qquad
+ G_-=\frac12\begin{pmatrix}\kappa+1&1-\kappa\\1-\kappa&\kappa+1\end{pmatrix}.
+\end{equation}
+Normalize the masses by their sum. Both are strictly positive.
+The unit vectors \(x,y\) are \((\sqrt C,\sqrt A)^\top\) and
+\((\sqrt A,\sqrt C)^\top\) divided by \(\sqrt{A+C}\). Thus
+\(x^\top y=2\sqrt{AC}/(A+C)\), and \(G_-\) attains equality in
+\eqref{eq:polar}. Taking \(A\to a\) and \(C\to c\) proves
+\eqref{eq:margin}, including an extremum reached only as \(p\downarrow0\).
+Constant positive ratios give margin one.
+
+If \(w>0\) on the prompt domain but \(a=0\), keep \(C>0\) fixed and
+let \(A\downarrow0\) in \eqref{eq:pair}. The margins tend to
+\(-(\kappa-1)/2\). Continuity excludes \(a<0\) when \(w\) is positive
+on the prompt domain.
+
+\paragraph{The strict threshold.}
+For \(a>0\) the best scale balances the errors at \(a,c\), giving
+\[
+ \gamma_*=\frac{2}{a+c},\qquad
+ \inf_{\gamma>0}\sup_{I_k}|\gamma r-1|
+ =\frac{c-a}{a+c}
+ =\sqrt{1-\left(\frac{2\sqrt{ac}}{a+c}\right)^2}.
+\]
+By \eqref{eq:margin}, positivity is equivalent to this error being
+strictly below \(\tau\), or \(c/a<(1+\tau)/(1-\tau)=R_\kappa\).
+Conversely, an error below \(\tau<1\) forces \(a>0\).
+
+\paragraph{Nonnegative rules.}
+If \(b_i\ge0\) and \(a>0\), then \(b_0>0\). Write
+\[
+ r(p)=(1-p)^{-(n-m)}
+      \sum_{i=0}^m b_i\binom mi\left(\frac{p}{1-p}\right)^i.
+\]
+The sum is nondecreasing. Its value at \(1/k\) strictly exceeds
+\(b_0\) if any \(b_i>0\) for \(i\ge1\). Thus the minimum occurs at
+zero, the maximum at \(1/k\), and the smallest ratio is
+\((k/n)^{n-m}\), with the stated uniqueness. This proves
+Theorem~\ref{thm:angle}. A nonnegative rule with positive uniform margin exists exactly when
+\((k/n)^{n-m}<R_\kappa\). In the regime of \eqref{eq:rate} the left
+side tends to \(e\) and the right side to one, so negative weights
+become necessary.
+
+\paragraph{A zero margin without an admissible zero.}
+Take \(k=4\), \(m=1\), \(b=(1,0)\) and \(\kappa=49\). The ratio
+\(r(p)=(1-p)^{-2}\) ranges over \((1,16/9]\) on admissible prompts.
+Every fixed finite support has ratio spread strictly below
+\(R_{49}=16/9\). Yet as \(p_1\downarrow0\) with \(p_2=1/4\),
+\eqref{eq:pair} gives a limiting cosine \(24/25\) and margin
+\(25(24/25)-24=0\). The best closed-window error is exactly
+\(7/25=\tau\). For the same rule at \(\kappa=81\) the pair
+\((1/16,1/4)\) attains zero, and at \(\kappa=64\) the pair
+\((1/128,1/4)\) gives a negative margin.
+
+\section{The exact cost of a polynomial}\label{sec:energy}
+
+We now turn to Theorem~\ref{thm:cost}. Put \(t=1-kp\in[0,1]\) and
+\[
+ W(t)=w((1-t)/k),\qquad
+ f(t)=F((1-t)/k)=\left(\frac{n+t}{n+1}\right)^n .
+\]
+The endpoint \(p=1/k\) corresponds to \(t=0\). Let
+\(\pi=\binlaw(m,1/k)\) be the count law there. Relative to \(\pi\),
+the count law at \(t\) has likelihood \(L_t(i)=(1-t)^i(1+t/n)^{m-i}\).
+The binomial theorem gives
+\[
+ \E_\pi L_t L_v
+ =\left(\frac{(1-t)(1-v)+n(1+t/n)(1+v/n)}{n+1}\right)^m
+ =(1+tv/n)^m .
+\]
+Expand \(L_t=\sum_{j=0}^m P_j t^j\) and set \(H_j=\binom mj n^{-j}\).
+Comparing coefficients of \(t^jv^\ell\) yields
+\(\E_\pi P_jP_\ell=H_j\mathbf{1}_{j=\ell}\).
+These \(m+1\) orthogonal vectors form a basis since \(\pi\) has full
+support and \(H_j>0\). In \(W(t)=\sum_{j=0}^m a_j t^j\) the coefficients
+are \(a_j=\E_\pi b_J P_j(J)\). Consequently every polynomial of degree
+at most \(m\) has a unique count rule, and its endpoint cost is
+\begin{equation}\label{eq:energy}
+ b_i=\sum_{j=0}^m\frac{a_jP_j(i)}{H_j},\qquad
+ \cost(W):=\E_\pi b_J^2=\sum_{j=0}^m\frac{a_j^2}{H_j}.
+\end{equation}
+In particular, a coefficient of size \(1/j!\) costs
+\(1/((j!)^2 H_j)\). Also \(0\le L_t(i)\le(1+1/n)^m\). Applying this
+bound to \(b_J^2\) and taking infima gives
+\begin{equation}\label{eq:window}
+ M\le \Mw\le (1+1/n)^m M\le e^{1/\lambda}M.
+\end{equation}
+Every feasible rule costs at least \((1-\tau)^2 f(0)^2>0\) by the
+squared mean bound.
+
+Write \(C_n=(n/(n+1))^n>e^{-1}>1/3\) and
+\(B_{N,j}=\prod_{i=0}^{j-1}(1-i/N)\), with \(B_{N,0}=1\). Then
+\begin{equation}\label{eq:product}
+ H_j=\frac{B_{m,j}}{\lambda^j j!},\qquad
+ f(t)=C_n\sum_{j=0}^n B_{n,j}\frac{t^j}{j!},\qquad
+ B_{N,j}\ge1-\frac{j(j-1)}{2N}.
+\end{equation}
+The product estimate follows by induction for \(j\le N\).
+Differentiation gives, for \(0\le j\le n\),
+\[
+ 0<f^{(j)}(t)=B_{n,j}\left(\frac n{n+1}\right)^j
+            \left(\frac{n+t}{n+1}\right)^{n-j}\le1.
+\]
+For \(m\ge s^2\) and \(j\le d\), both \(B_{m,j}\) and \(B_{n,j}\)
+exceed \(1/2\). Thus the cost at scale \(1/j!\) is between
+\(\lambda^j/j!\) and \(2\lambda^j/j!\) throughout this range.
+
+\section{A feasible rule by interpolation}\label{sec:upper}
+
+Assume \(d\ge12\) and \(m\ge s^2\) through Section~\ref{sec:lower}.
+An interpolant must meet the tolerance and control the coefficients
+in \eqref{eq:energy}. The zeros of a shifted Chebyshev polynomial
+give both estimates. Its extrema will supply the lower bound.
+
+\paragraph{Divided differences.}
+For distinct nodes \(x_0,\ldots,x_j\in[0,1]\) put
+\[
+ \Delta_j g=\sum_{i=0}^j\ell_i g(x_i),\qquad
+ \ell_i=\frac{1}{\prod_{h\ne i}(x_i-x_h)}.
+\]
+By Lagrange interpolation, \(\Delta_j g\) is the coefficient of \(t^j\)
+in the interpolant of degree at most \(j\). Subtracting the interpolant
+from \(g\) and applying Rolle's theorem \(j\) times gives
+\(\Delta_j g=g^{(j)}(\xi)/j!\) for smooth \(g\) and some \(\xi\)
+in the node interval. Order zero means evaluation. In particular,
+\begin{equation}\label{eq:divided}
+ \Delta_j t^\ell=0\quad(\ell<j),\qquad
+ \Delta_j t^j=1,\qquad
+ 0\le\Delta_j t^\ell\le\binom{\ell}{j}\quad(\ell\ge j).
+\end{equation}
+
+\paragraph{Uniform approximation.}
+Let \(T_q(\cos\theta)=\cos(q\theta)\). The recurrence
+\(T_{q+1}=2xT_q-T_{q-1}\) with \(T_0=1,T_1=x\) gives leading
+coefficient \(2^{q-1}\) for \(q\ge1\). Thus \(T_q(2t-1)\) has
+leading coefficient \(4^q/2\), norm one on \([0,1]\) and \(q\)
+distinct zeros there.
+
+Interpolate \(f\) at the \(s\) zeros \(y_0,\ldots,y_d\) of
+\(T_s(2t-1)\) to obtain \(W\) of degree at most \(d\). Appending
+a point \(t\) to these nodes changes the interpolant by a multiple
+of the monic nodal product. Its leading coefficient is the divided
+difference of order \(s\), so
+\[
+ f(t)-W(t)=f[y_0,\ldots,y_d,t]\prod_{i=0}^d(t-y_i),\qquad
+ \prod_{i=0}^d(t-y_i)=\frac{2T_s(2t-1)}{4^s}
+\]
+away from the nodes, with zero error at each node. The derivative
+bound and the definition of \(s\) yield
+\[
+ \norm{W-f}_\infty\le\frac{2}{4^s s!}\le\frac{\tau}{4}
+                  <\tau\min_{[0,1]} f .
+\]
+Hence the rule is strictly feasible, even if \(4^s s!\,\tau=8\).
+
+\paragraph{Coefficient cost.}
+Adjoining the nodes successively gives the Newton expansion
+\[
+ W(t)=\sum_{h=0}^d f[y_0,\ldots,y_h]\prod_{i<h}(t-y_i).
+\]
+The divided difference is bounded by \(1/h!\), and the absolute
+coefficient of \(t^j\) in the product is at most \(\binom hj\) since
+all \(y_i\in[0,1]\). Thus
+\[
+ |a_j|\le\sum_{h=j}^d\frac{\binom hj}{h!}\le\frac{e}{j!},\qquad
+ \cost(W)\le 2e^2\sum_{j=0}^d\frac{\lambda^j}{j!}.
+\]
+Here we used \eqref{eq:energy} and \eqref{eq:product}. This proves the
+upper bound in \eqref{eq:comparison}.
+
+\section{A lower bound using all pilot orders}\label{sec:lower}
+
+A high power of \(t\) contributes to many lower-order divided
+differences. A converse must account for all \(m+1\) coefficients
+even though the construction used only \(d+1\).
+
+\subsection{The full norm of one constraint}\label{sec:dual}
+
+For any nodes and \(0\le j\le m\), the squared dual norm of
+\(\Delta_j\) in the norm \(\sqrt{\cost}\) is
+\[
+ N_j^2=\sum_{\ell=j}^m H_\ell(\Delta_j t^\ell)^2.
+\]
+Indeed, Cauchy--Schwarz gives \(|\Delta_j W|\le N_j\sqrt{\cost(W)}\).
+The coefficients \(a_\ell=H_\ell\Delta_j t^\ell/N_j^2\) attain
+\(\Delta_j W=1\) at cost \(1/N_j^2\). Restricting to the monomial
+\(t^j\) would cost \(1/H_j\), which can be strictly larger.
+
+By \eqref{eq:divided} and cancellation of factorials,
+\[
+ 1\le\frac{N_j^2}{H_j}\le\sum_{r=0}^{m-j}R_{j,r},\qquad
+ R_{j,r}=\binom{j+r}{j}^{\!2}\frac{H_{j+r}}{H_j}
+        =\binom{j+r}{r}\binom{m-j}{r}n^{-r}.
+\]
+Here \(R_{j,0}=1\) and, for \(1\le r\le m-j\),
+\[
+ \frac{R_{j,r}}{R_{j,r-1}}
+ =\frac{(j+r)(m-j-r+1)}{nr^2}
+ \le\frac{j+1}{\lambda r},
+\]
+because \(j+r\le(j+1)r\). Iteration and summation give
+\begin{equation}\label{eq:dual}
+ N_j^2\le\sum_{\ell=j}^m\binom{\ell}{j}^{\!2}\binom m\ell n^{-\ell}
+            \le H_j\exp\bigl((j+1)/\lambda\bigr).
+\end{equation}
+For \(j\le CD\) and \(\lambda/D\ge c_0>0\), the ratio to the leading
+term is at most \(\exp((C+1/D)/c_0)\). Its logarithm is \(O(1)=o(D)\)
+uniformly across \(\rho=1\), regardless of the size of \(m\).
+
+\subsection{Orders forced by the tolerance}\label{sec:forced}
+
+Take \(\Delta_0\) to evaluate at zero. For \(1\le j\le d-1\) use the
+increasing extrema \(x_i=(1-\cos(i\pi/j))/2\), \(0\le i\le j\).
+Then \(T_j(2x_i-1)=(-1)^{j-i}\) has the sign of \(\ell_i\).
+Applying \(\Delta_j\) to this polynomial gives
+\(\sum_i|\ell_i|=4^j/2\), its leading coefficient.
+
+All Taylor coefficients of \(f\) through degree \(n\) are positive.
+Equations \eqref{eq:product} and \eqref{eq:divided} imply
+\(\Delta_j f\ge C_n B_{n,j}/j!\). For a feasible \(W\),
+\(|W-f|<\tau f\le\tau\). Since \(4^d d!\,\tau<8\), it follows that
+\begin{equation}\label{eq:forced}
+ j!\Delta_j W\ge C_n B_{n,j}-\frac{\tau4^j j!}{2}
+ >\frac16-\frac1d\ge\frac1{12},\qquad 1\le j\le d-1 .
+\end{equation}
+Indeed, \(\tau4^j j!/2\le\tau4^{d-1}(d-1)!/2<1/d\).
+At order zero, \(W(0)>(1-\tau)C_n>1/12\) since \(d\ge12\)
+forces \(\tau<1/2\).
+
+\subsection{Combining the constraints}\label{sec:joint}
+
+To avoid counting the same coefficient repeatedly, set
+\(X_\ell=a_\ell/\sqrt{H_\ell}\) for \(0\le\ell\le m\) and
+\(Y_j=\Delta_j W/\sqrt{H_j}\) for \(0\le j\le d-1\).
+Extend \(X\) by zeros past \(m\). The absolute coefficient of
+\(X_{j+r}\) in \(Y_j\), for \(j+r\le m\), is bounded by
+\[
+ \sqrt{\frac{H_{j+r}}{H_j}}\,|\Delta_j t^{j+r}|
+ \le\sqrt{R_{j,r}}\le\frac{(d/\lambda)^{r/2}}{\sqrt{r!}},
+\]
+using \(j+1\le d\) and the recurrence preceding \eqref{eq:dual}.
+For each offset \(r\), the vector \((X_{j+r})_{j=0}^{d-1}\) has norm
+at most \(\norm{X}_2\). The triangle inequality and Cauchy--Schwarz give
+\[
+ \norm{Y}_2\le\norm{X}_2\sum_{r\ge0}\frac{(d/\lambda)^{r/2}}{\sqrt{r!}}
+ \le \sqrt{2}\,e^{d/\lambda}\norm{X}_2,
+\]
+where the two factors in the summand are \(2^{-r/2}\) and
+\((2d/\lambda)^{r/2}/\sqrt{r!}\). On the other hand, \eqref{eq:forced}
+and the order-zero bound imply
+\[
+ \norm{Y}_2^2\ge\frac1{144}\sum_{j=0}^{d-1}\frac{1}{(j!)^2 H_j}
+ \ge\frac{S_{d-1}(\lambda)}{144}.
+\]
+Since \(\norm{X}_2^2=\cost(W)\) and
+\(S_d\le(1+\lambda/d)S_{d-1}\), taking the infimum proves the lower
+half of \eqref{eq:comparison}. This argument allows different node
+sets at different orders.
+
+\section{The logarithmic law and its transition}\label{sec:rate}
+
+As \(\kappa\to\infty\), the tolerance tends to zero and \(D,d\to\infty\).
+Integration of \(\ln x\) on consecutive unit intervals gives
+\(\ln(q!)=q\ln q-q+O(\ln(q+1))\). The cutoff satisfies
+\(4^d d!<8/\tau\le4^{d+1}(d+1)!\). Thus, with \(\beta=\ln4-1\),
+\begin{equation}\label{eq:cutoff}
+ D\ln D=d\ln d+\beta d+O(\ln d).
+\end{equation}
+Comparison at \((1\pm\varepsilon)D\) for each fixed
+\(0<\varepsilon<1\) shows that \(d/D\to1\). The hypothesis
+\(D^2=o(m)\) now ensures \(m\ge s^2\) eventually. In
+\eqref{eq:comparison}, both comparison factors stay bounded away
+from zero and infinity when \(\lambda/D\) stays in a compact
+subinterval of \((0,\infty)\).
+
+The successive ratio of terms of \(S_d\) is \(\lambda/(j+1)\).
+A largest term occurs at \(j_*=\min(d,\lfloor\lambda\rfloor)\).
+The sum lies between this term and \(d+1\) times this term. Applying
+the factorial estimate again and writing \(x_*=\min(d,\lambda)\) gives
+\begin{equation}\label{eq:mode}
+ \ln M=x_*\bigl(1+\ln(\lambda/x_*)\bigr)+O(\ln D).
+\end{equation}
+Rounding \(\lambda\) down when \(\lambda\le d\) costs \(O(1)\) in
+the main term, by its derivative \(\ln(\lambda/x)\).
+Since \(x_*/D\to\min(1,\rho)\), division by \(D\) gives
+\eqref{eq:rate} for \(M\), including sequences approaching \(\rho=1\)
+from either side. By \eqref{eq:window}, \(1\le\Mw/M\le e^{1/\lambda}\to1\).
+This proves Theorem~\ref{thm:cost}.
+
+\paragraph{The path \(\lambda=D\).}
+The mean value theorem in \eqref{eq:cutoff} first gives
+\(d-D=O(D/\ln D)\). Substitution then gives
+\(d=D-\beta D/\ln D+O(D/(\ln D)^2)\). On the particular path
+\(\lambda=D\), eventually \(x_*=d\). Taking \(u=1-d/D\) in
+\((1-u)(1-\ln(1-u))=1-u^2/2+O(u^3)\) yields
+\[
+ \ln M=D-\frac{(\ln4-1)^2}{2}\frac{D}{(\ln D)^2}
+           +O\!\left(\frac{D}{(\ln D)^3}\right).
+\]
+The leading law in \eqref{eq:rate} holds without this exact tuning.
+
+\paragraph{An alternative lower bound.}
+Equally spaced nodes \(x_i=i/j\), \(j\ge1\), recover the leading
+exponent with a single constraint. Their absolute weights sum to
+\((2j)^j/j!\) since \(|\ell_i|=j^j/(i!(j-i)!)\). Every feasible
+polynomial therefore satisfies
+\[
+ j!\Delta_j W\ge C_nB_{n,j}-\tau(2j)^j .
+\]
+For \(j\le D-D/\ln D\), the last term is at most
+\(\exp(-(1-\ln2)D)\), using \(\tau=D^{-D}\).
+Take \(j=\lfloor\min(\lambda,D-D/\ln D)\rfloor\). Then
+\(j/D\to\min(\rho,1)\) and \(j!\Delta_j W\) stays bounded below by a
+positive constant. Equations \eqref{eq:product} and \eqref{eq:dual}
+give, for some constant \(c_1>0\),
+\[
+ M\ge c_1 e^{-(j+1)/\lambda}\frac{\lambda^j}{j!}.
+\]
+The factorial estimate gives the same lower exponent as in
+\eqref{eq:rate}. At integral \(j=D\) the error term would be \(2^D\).
+The extrema and the joint bound in Section~\ref{sec:lower} recover
+the stronger constant-factor estimate \eqref{eq:comparison}.
+
+\section{Finite certificates}\label{sec:finite}
+
+The following tests apply for any \(1\le m<n\), independently of the
+size conditions in \eqref{eq:comparison}. Table~\ref{tab:cases} gives
+three examples in which every nonnegative rule fails the uniform
+margin test, yet a signed rule fits strictly inside the band.
+
+\begin{table}[htbp]
+\centering
+\caption{Endpoint cost \(M\) at \(m=12\), rounded outwards. The last
+column counts negative entries in the feasible rule of length 13.}
+\label{tab:cases}
+\medskip
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+\(k\) & \(\sqrt\kappa\) & Lower bound & Upper bound & Negative entries\\
+\midrule
+49  & 1024      & 3.54566361253868677  & 3.54566361253868678  & 11\\
+193 & 491520    & 4573.38169097242419  & 4573.38169097242420  & 10\\
+769 & 440401920 & 1784311591.82507079  & 1784311591.82507080  & 9\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Lower bounds and zero energy}\label{sec:certificate}
+
+In this section \(v_i\) are scalar multipliers. At distinct rational
+nodes \(x_i\in[0,1]\) define
+\[
+ K_{ih}=(1+x_i x_h/n)^m,\qquad
+ A_j=H_j\sum_i v_i x_i^j,\qquad W_v(t)=\sum_{j=0}^m A_j t^j.
+\]
+In the coefficient inner product from \eqref{eq:energy}, \(W_v\)
+represents evaluation against \(v\). In particular,
+\[
+ \langle W_v,P\rangle_{\cost}=\sum_i v_iP(x_i),\qquad
+ E=\cost(W_v)=v^\top K v
+   =\sum_{j=0}^m H_j\left(\sum_i v_i x_i^j\right)^2 .
+\]
+Let \(S=\sum_i(v_i-\tau|v_i|)f(x_i)\), and take any lower enclosure
+\(L\le S\). The first line below holds for \(v\ne0\) and every
+strictly feasible \(P\). The implications concern the infimum \(M\).
+\begin{equation}\label{eq:certificate}
+ \begin{gathered}
+ \sqrt{E\,\cost(P)}\ \ge\ \sum_i v_iP(x_i)\ >\ S\ \ge\ L,\\[3pt]
+ \begin{aligned}
+ E>0,\quad L>0 &\quad\Longrightarrow\quad M\ge L^2/E,\\
+ E=0,\quad v\ne0,\quad L\ge0 &\quad\Longrightarrow\quad M=+\infty .
+ \end{aligned}
+ \end{gathered}
+\end{equation}
+Cauchy--Schwarz gives the first inequality. The open band makes the
+next one strict at each nonzero multiplier, regardless of sign.
+Only the first case permits squaring and division by \(E\) to obtain a
+positive bound. Since all \(H_j>0\), the condition \(E=0\) means that
+\(v\) annihilates every polynomial of degree at most \(m\). Strict
+feasibility would force \(0>S\ge L\ge0\), a contradiction even when
+\(L=0\). Thus \(\B=\varnothing\). In all other cases this test alone
+gives no positive lower bound. In particular \(v=0\) is uninformative,
+and a negative lower enclosure cannot be squared. A strictly feasible
+\(W_v\) gives the upper bound \(M\le E\).
+
+\paragraph{Why equality matters.}
+Distinct nodes do not guarantee positive energy. Take \(m=1\), \(n=2\),
+\(x=(0,2/5,1)\) and \(v=(3,-5,2)\). The multipliers annihilate both
+\(1\) and \(t\), so \(E=0\). The target values are \(4/9,16/25,1\),
+giving \(S=(2-98\tau)/15\). At \(\sqrt\kappa=128\) this yields
+\(L=S=7682/245775>0\). At \(\tau=1/49\) take \(L=S=0\).
+Equation~\eqref{eq:certificate} rules out the open band, although
+\(P(t)=48(4+5t)/441\) fits the closed band exactly, as witnessed by
+\[
+ \begin{aligned}
+ 441[P(t)-(1-\tau)f(t)]&=48t(1-t),\\
+ 441[(1+\tau)f(t)-P(t)]&=2(5t-2)^2 .
+ \end{aligned}
+\]
+Any larger tolerance makes this same polynomial strictly feasible.
+
+\subsection{Rational witnesses and a check over the entire window}
+
+The verifier uses \(0,1\) and respectively two, four and six interior
+nodes for the rows of Table~\ref{tab:cases}. For at most \(m+1\)
+distinct nodes the monomial evaluation matrix has full row rank by
+the Vandermonde determinant. Since \(H_j>0\), the kernel \(K\) is
+then positive definite. All three nonzero witnesses have \(E>0\).
+
+\paragraph{Constructing the witnesses.}
+The interior nodes were located numerically by seeking alternating
+contacts. The verifier treats their decimal expansions as exact
+rationals. For each \(x_i\), floor \(f(x_i)\) to a multiple \(\underline f_i\)
+of \(2^{-192}\) and set \(\overline f_i=\underline f_i+2^{-192}\).
+Number the nodes \(0,\ldots,r\) in increasing order. Solve the rational
+system
+\[
+ K\widetilde v=\bigl(\underline f_i[1-(-1)^{r-i}(1-10^{-18})\tau]\bigr)_{i=0}^r .
+\]
+Round each \(\widetilde v_i\) down to the same mesh to obtain \(v_i\).
+Both certificates use these rounded multipliers. To form \(L\) in
+\eqref{eq:certificate}, use \(\underline f_i\) for \(v_i\ge0\) and \(\overline f_i\) for
+\(v_i<0\), since \(\tau<1\). The resulting bounds satisfy
+\(0<L^2/E\le M\le E\) with relative gap below \(10^{-15}\) before
+display rounding. Strict feasibility of the upper witness is checked
+as follows.
+
+\paragraph{Locating the extrema.}
+Form
+\[
+ Q(t)=(n+t)W_v'(t)-nW_v(t)=\sum_{j=0}^m q_jt^j,\qquad
+ (W_v/f)'(t)=\frac{Q(t)}{(n+t)f(t)}.
+\]
+At every interior node \(x_i\) the verifier finds opposite signs of
+\(Q\) at \(x_i\pm h\), where \(h=10^{-13}\). The intervals are disjoint
+and contained in \((0,1)\). Their number equals the number of sign
+variations in the nonzero coefficients of \(Q\), so they contain
+every positive root.
+
+To see why the count suffices, remove any initial power of \(t\) from
+a nonzero real polynomial and induct on degree. A nonzero constant
+has no roots. Differentiation loses either one sign variation or none.
+In the first case Rolle's theorem gives the claimed bound on distinct
+positive roots. In the second case the constant and first nonconstant
+coefficients have the same sign. If a first positive root exists, the
+polynomial initially moves away from zero, forcing an extra derivative
+root strictly before that first root. This completes the induction.
+
+\paragraph{Bounding the error.}
+Throughout the interval about \(x_i\) the relative error is bounded by
+\[
+ \frac{\max\{|W_v(x_i)-\underline f_i|,|W_v(x_i)-\overline f_i|\}}{\underline f_i}
+ +\frac{3h}{n}\left(|Q(x_i)|+h\sum_{j=1}^m j|q_j|\right).
+\]
+The first term bounds the center error. The second bounds the change
+by the derivative formula, \(f>1/3\) and the coefficient bound on
+\(\norm{Q'}_\infty\). The sum is strictly below \(\tau\) on every
+interval. Both endpoints pass with zero change. Since extrema occur
+at endpoints or stationary points, this certifies the entire window.
+
+\paragraph{An interior violation.}
+As a check on this procedure, subtract \(10^{-15}\tau t(1-t)\) from
+each candidate polynomial. Both endpoints stay fixed, but the modified
+polynomial falls below \((1-\tau)f\) at the first interior node.
+The verifier rejects all three perturbations.
+
+\newpage
+\subsection{Recovering the count rule and testing inversion}
+
+If \(W_v(1-kp)=\sum_{j=0}^m c_jp^j\), reconstruct the rule as
+\[
+ b_i=\sum_{j=0}^i c_j\frac{\binom ij}{\binom mj}.
+\]
+Counting successful subsets gives
+\(\E_p\binom Jj=\binom mj p^j\). The verifier compares the two
+polynomials at \(m+1\) distinct points and checks the endpoint cost
+by direct binomial summation. Neither certificate requires optimal
+nodes or a prescribed number of contacts.
+
+For the two prompts in Section~\ref{sec:model}, the verifier checks
+\(\mu^\top G\mu>0\) and \mbox{\(u^\top G\mu<0<u^\top Gz\)} in
+each row of Table~\ref{tab:cases}. Thus the signed update restores a
+positive \pass{} derivative.
+
+\subsection{Reproduction and scope}
+
+Run \texttt{python3 -I -B verify.py} to reproduce Table~\ref{tab:cases},
+the derivative signs and the three interior violations. All checks use
+integer and rational arithmetic from the Python standard library.
+
+\paragraph{Angles and costs.}
+The program constructs the positive masses in \eqref{eq:pair}, checks
+both signs of the margin and distinguishes an attained zero from a
+sequence tending to zero. It enumerates 1,074 nonnegative rules with
+\(2\le n\le6\), \(1\le m<n\), \(b_i\in\{0,1,2\}\) and \(b_0>0\).
+It also checks five likelihood Gram matrices and their inverse
+transformations, and constructs 15 exact minimizers for individual
+divided differences.
+
+\paragraph{The transition.}
+For \(D\in\{16,32,64,128,256,1024\}\), use \(m=D^3\),
+\(\lambda/D\in\{7/8,1,9/8\}\) and \(j\in\{d-1,d,D\}\).
+With \(a_*=(j+1)/\lambda<17\), the recurrence before \eqref{eq:dual}
+bounds every successive ratio beyond offset 16 by \(a_*/17\). In all
+54 cases the verifier confirms
+\[
+ \sum_{r=0}^{m-j}R_{j,r}
+ \le\sum_{r=0}^{16}R_{j,r}+R_{j,16}\frac{a_*}{17-a_*}<4 .
+\]
+These computations check finite instances. The universal margin
+criterion and the asymptotic law follow from the analytic proofs.
+
+\paragraph{Scope.}
+The results concern local expected progress with an independent pilot.
+They do not establish improvement at a finite learning rate or along
+an optimization trajectory. The cost covers the pilot weight alone.
+A second moment for the full stochastic gradient would also require
+assumptions on the gradient estimator.
+
+\pdfbookmark[1]{AI Disclosure}{disclosure}
+\section*{AI Disclosure}
+\begingroup
+\hyphenpenalty=10000
+Peiwei Wu and Qian Peng conceived the research program, formulated the conceptual framework, algorithmic design, and theoretical analysis, reviewed and revised the manuscript, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
+\par\endgroup
+
+\end{document}
