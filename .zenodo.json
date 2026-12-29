@@ -2,7 +2,7 @@
   "title": "Sharp Thresholds for Pass@k Gradient Ascent and Inversion in RLVR",
   "upload_type": "publication",
   "publication_type": "preprint",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publication_date": "2026-12-28",
   "language": "eng",
   "creators": [
@@ -12,19 +12,17 @@
     },
     {
       "name": "Peng, Qian",
-      "orcid": "0009-0009-2486-2485",
-      "email": "qianpeng@student.unimelb.edu.au"
+      "orcid": "0009-0009-2486-2485"
     }
   ],
   "contributors": [
     {
       "name": "Peng, Qian",
       "type": "ContactPerson",
-      "orcid": "0009-0009-2486-2485",
-      "email": "qianpeng@student.unimelb.edu.au"
+      "orcid": "0009-0009-2486-2485"
     }
   ],
-  "description": "A step along the Pass@1 gradient can decrease Pass@k even when each prompt has success probability at most 1/k. We characterize the independent binomial pilot weights that guarantee a uniform positive ascent margin under spectral bounds on the prompt gradient Gram matrix. Two prompts determine the worst margin. Among nonnegative rules, paying only for zero successes is optimal. For signed rules we derive a two-regime law for the least second moment at fixed scale. The accompanying verifier uses exact rational arithmetic to certify three cost intervals for pilots of size twelve and to test inversion on a common pair of prompts.",
+  "description": "We characterize the binomial pilot weights that guarantee a uniformly positive local Pass@k margin under spectral bounds on the prompt gradient Gram matrix. Two prompts determine the worst direction. With the scale fixed, we bound the infimum of the second moment of signed weights up to absolute factors at every feasible budget. The best relative polynomial error determines feasibility. A falling factorial changes the cost exponent when the sample size is proportional to the required degree. For mean-zero scores, two nearby success probabilities force the same exponent for normalized updates with arbitrary count baselines under a signal condition. At identical budgets, changing the conditional noise on failures attains both extremes of the polynomial factors. Rational certificates bound the endpoint and whole-window costs in three finite examples.",
   "keywords": [
     "Pass@k",
     "reinforcement learning with verifiable rewards",
@@ -36,9 +34,11 @@
   "related_identifiers": [
     {
       "identifier": "https://github.com/zxcipo753/rlvr-pass-at-k-gradient-ascent-inversion-sharp-thresholds",
-      "scheme": "url",
       "relation": "isSupplementedBy",
-      "resource_type": "software"
+      "resource_type": "software",
+      "scheme": "url"
     }
-  ]
+  ],
+  "access_right": "open",
+  "license": "cc-by-4.0"
 }

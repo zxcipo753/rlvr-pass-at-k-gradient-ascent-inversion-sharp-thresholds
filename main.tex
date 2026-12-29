@@ -1,7 +1,6 @@
-% Version 1.0.0. Self-contained source. Run pdfLaTeX twice.
 \documentclass[11pt,letterpaper,twoside]{article}
-\usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage{tikz}
 \usepackage[letterpaper,textwidth=6.16in,textheight=9.00in,centering,
             headheight=14pt,headsep=17pt,footskip=28pt]{geometry}
 \usepackage{amsmath,amssymb,amsthm,booktabs,microtype}
@@ -9,12 +8,8 @@
 \hypersetup{
   pdftitle={Sharp Thresholds for Pass@k Gradient Ascent and Inversion in RLVR},
   pdfauthor={Peiwei Wu and Qian Peng},
-  pdfsubject={Uniform ascent and the cost of signed binomial pilot weights, v1.0.0},
+  pdfsubject={Uniform ascent and the cost of signed binomial pilot weights},
   pdfkeywords={Pass@k, RLVR, gradient inversion, binomial sampling, polynomial approximation}}
-\input{glyphtounicode}
-\pdfgentounicode=1
-\pdfinfoomitdate=1
-\pdftrailerid{}
 \urlstyle{same}
 \raggedbottom
 \setlength{\parindent}{1.25em}
@@ -32,6 +27,7 @@
 \pagestyle{paper}
 
 \newtheorem{theorem}{Theorem}
+\newtheorem*{proposition*}{Proposition}
 \newcommand{\pass}{Pass@\(k\)}
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\A}{\mathcal{A}}
@@ -42,7 +38,7 @@
 \newcommand{\binlaw}{\operatorname{Bin}}
 \newcommand{\R}{\mathbb{R}}
 
-\title{\bfseries\boldmath\LARGE Sharp Thresholds for Pass@\(k\) Gradient Ascent\\[3pt]
+\title{\vspace*{-24pt}\bfseries\boldmath\LARGE Sharp Thresholds for Pass@\(k\) Gradient Ascent\\[3pt]
        and Inversion in RLVR}
 \author{Peiwei Wu \and Qian Peng\thanks{Corresponding author.
   \href{mailto:qianpeng@student.unimelb.edu.au}{\texttt{qianpeng@student.unimelb.edu.au}}}}
@@ -52,33 +48,36 @@
 \maketitle
 
 \begin{abstract}
-A step along the Pass@1 gradient can decrease \pass{} even when every
-prompt has success probability at most \(1/k\). We characterize weights
-based on \(m<k-1\) independent pilot trials that guarantee a uniform
-positive ascent margin. For prompt gradient Gram matrices between
-\(I\) and \(\kappa I\), ascent holds exactly when the expected weight
-approximates \((1-p)^{k-1}\), up to positive scale, with relative error
-strictly below \(\tau=2\sqrt{\kappa}/(\kappa+1)\). Two prompts establish
-necessity. Among nonnegative rules, paying only for zero successes is
-optimal. For signed rules we fix the scale and bound the least second
-moment \(M\) within constant factors of a truncated exponential sum.
-If \(D\ln D=\ln(1/\tau)\), \(D\to\infty\), \(D^2=o(m)\) and
-\((k-1)/(mD)\to\rho>0\), then \(\ln M/D\) tends to \(\rho\) for
-\(\rho\le1\) and to \(1+\ln\rho\) for \(\rho\ge1\). Exact rational
-certificates give finite bounds for three pilots of size twelve.
+For \(m<k-1\) independent Bernoulli trials per prompt, we determine the
+infimum of the second moment of a signed pilot weight up to absolute factors
+at every feasible budget. The weight multiplies an independent unbiased
+estimate of \(\nabla p\), where \(p\) is the success probability. On
+\(0<p\le1/k\), for prompt gradient Gram matrices between \(I\) and \(\kappa I\),
+a uniform positive local \pass{} margin is equivalent to approximating
+\((1-p)^{k-1}\) by the expected weight up to positive scale with relative error
+below \(\tau=2\sqrt\kappa/(\kappa+1)\). Fix that scale. Let
+\(D\ln D=\ln(1/\tau)\), \(D\to\infty\), \((k-1)/(mD)\to\rho\in(0,\infty)\).
+For \(D=o(m)\) the log cost divided by \(D\) tends to \(\rho\) for \(\rho\le1\)
+and \(1+\ln\rho\) otherwise. At \(m=\lceil D\rceil\) and \(\rho=1\)
+the limit doubles from one to two. Endpoint and worst-window pilot
+costs eventually coincide. With mean-zero scores and count baselines, the optimal
+window exponent persists if the squared norm of the mean success score
+is an \(e^{-o(D)}\) fraction of its second moment at \(1/k\) and \((1-1/D)/k\).
+Here cost is group size times the update's second moment relative to that
+of one reward-weighted score.
 \end{abstract}
 
 \section{The ascent problem}\label{sec:model}
 
-In reinforcement learning with verifiable rewards (RLVR), a prompt has
-a probability \(p\) of success on one draw. The probability of at least
-one success in \(k\) independent draws is \(1-(1-p)^k\). Its derivative
-with respect to \(p\) is largest on the hardest prompts. When prompt
-gradients point in competing directions, this difference in weights
-can reverse the sign of a directional derivative.
+In reinforcement learning with verifiable rewards (RLVR), let \(p\)
+be the probability that a single response to a prompt is correct.
+The chance of at least one correct response in \(k\) independent draws
+is \(1-(1-p)^k\). An improvement of \(p\) contributes most to this
+objective on hard prompts. If their gradients oppose those of easier
+prompts, increasing average accuracy can hurt \pass{}.
 
 \paragraph{A two-prompt inversion.}
-Let \(n=k-1\), \(F(p)=(1-p)^n\) and \(k\ge49\). Take probabilities
+Let \(n=k-1\), \(F(p)=(1-p)^n\) and \(k\ge4\). Take probabilities
 \(p_i\), masses \(\mu_i\) and the Gram matrix \(G\) of gradients \(v_i=\nabla p_i\)
 as follows.
 \[
@@ -92,9 +91,15 @@ The population \pass{} derivative along the same direction is
 \[
  \frac{k}{64}\bigl(145F(p_2)-63F(p_1)\bigr)<0.
 \]
-Indeed, the first three terms of the binomial expansion of
-\(F(p_1)/F(p_2)=(1+31/(32n))^n\) sum to more than \(145/63\) for
-\(n\ge48\). How many pilot trials suffice to prevent such inversions?
+Indeed, \(F(p_1)/F(p_2)=(1+31/(32n))^n\) increases with \(n\) by the
+binomial expansion, and \((127/96)^3>145/63\).
+Can fewer than \(n\) pilot draws prevent such reversals?
+
+Barakat et al.\ \cite[Proposition 4.1]{barakat} test for conflict at a fixed policy
+by a covariance between prompt weights and gradient agreement.
+By symmetry of the inner product the test applies in either direction.
+We ask which rule works for \emph{every} geometry with given spectral
+bounds and how small its second moment can be.
 
 \subsection{Local model and uniform margin}\label{sec:local}
 
@@ -108,26 +113,23 @@ The population objective and gradient are
  \sum_i\mu_i[1-(1-p_i)^k],\qquad
  k\sum_i u_i v_i,\qquad u_i=\mu_i F(p_i).
 \]
-For each prompt draw \(J\sim\binlaw(m,p)\) independently of an unbiased
-estimate of its gradient, or use the exact gradient. A common count rule
-\(b=(b_0,\ldots,b_m)\in\R^{m+1}\) multiplies that gradient by \(b_J\).
-The expected update is \(\sum_i z_i v_i\), where
+The lower bound requires linearly independent gradients. The window
+only constrains probabilities at this point. For each prompt draw
+\(J\sim\binlaw(m,p)\) independently of an unbiased gradient estimate.
+A common rule \(b=(b_0,\ldots,b_m)\in\R^{m+1}\) weights the estimate by \(b_J\). The expected update is \(\sum_i z_i v_i\) with
 \[
  w(p)=\E_p b_J=\sum_{j=0}^m b_j\binom mj p^j(1-p)^{m-j},\qquad
  z_i=\mu_i w(p_i),\qquad r(p)=\frac{w(p)}{F(p)}.
 \]
-Since \(w\) has degree at most \(m<n\), it cannot reproduce \(F\)
-on the window. The derivative along the expected update is
+Since \(w\) has degree at most \(m<n\), it cannot equal \(F\) on the window. The derivative along the expected update is
 \(k u^\top Gz\). We require a \emph{uniform positive margin}
 \[
  \A(b)=\inf_{\text{models}}\frac{u^\top Gz}{\norm{u}_2\norm{z}_2}>0.
 \]
-A rule that gives \(z=0\) in any model is ineligible. Write
-\(a=\min_{I_k}r\) and \(c=\max_{I_k}r\). We include \(p=0\) in these
-extrema by continuity. Actual prompts always have positive probability.
+Rules giving \(z=0\) in any model are ineligible. Write
+\(a=\min_{I_k}r\) and \(c=\max_{I_k}r\). These extrema include \(p=0\) by continuity.
 
 \subsection{Sharp thresholds and the cost of signed weights}
-Define
 \[
  \tau=\frac{2\sqrt\kappa}{\kappa+1},\qquad
  R_\kappa=\left(\frac{\sqrt\kappa+1}{\sqrt\kappa-1}\right)^2.
@@ -152,15 +154,15 @@ achieves it.
 \end{theorem}
 
 A positive rescaling preserves the margin and can make the second
-moment arbitrarily small. To give the cost a definite scale, absorb
+moment arbitrarily small. To fix the scale, absorb
 \(\gamma\) into \(b\) and set
 \[
  \B=\{b\in\R^{m+1}:\sup_{I_k}|r-1|<\tau\},\qquad
  M=\inf_{b\in\B}\E_{1/k} b_J^2,\qquad
  \Mw=\inf_{b\in\B}\sup_{p\in I_k}\E_p b_J^2 .
 \]
-We take \(\inf\varnothing=+\infty\). The open band need not contain
-a minimizer. Each cost includes the squared mean of the pilot weight.
+We take \(\inf\varnothing=+\infty\). A nonempty open band has no energy minimizer, since any
+feasible rule can be scaled down slightly. Each cost includes the squared mean of the pilot weight.
 
 \begin{theorem}[Signed pilot cost]\label{thm:cost}
 Let \(\lambda=n/m\) and let \(D>1\) solve \(D\ln D=\ln(1/\tau)\).
@@ -179,27 +181,110 @@ Both costs are eventually finite, \(\Mw/M\to1\), and
 \end{equation}
 \end{theorem}
 
+
+\paragraph{What changes with the budget.}
+Section~\ref{sec:budget} shows that the limit in
+Theorem~\ref{thm:cost} persists if \(D^2=o(m)\) is relaxed to
+\(D=o(m)\). If instead \(m/D\to\alpha\in[1,\infty)\),
+then along feasible sequences the common limit is
+\[
+ \max_{0\le x\le1}
+ \left\{x\bigl(1+\ln(\rho/x)\bigr)
+       +x+(\alpha-x)\ln(1-x/\alpha)\right\},
+\]
+with endpoint values by continuity. The extra terms measure the cost
+of using a positive fraction of all available trials. If \(m/D\) tends to a value below one,
+the band is eventually empty. At equality the integer budget
+matters. Section~\ref{sec:budget} locates the threshold and explains
+why the maximizing order can jump.
+
 \paragraph{A finite comparison.}
-Define the interpolation order and the truncated exponential sum by
+To see where the change occurs, define
 \[
  s=\min\{q\in\mathbb{Z}_{\ge1}:4^q q!\,\tau\ge8\},\qquad
  d=s-1,\qquad S_d(\lambda)=\sum_{j=0}^d\frac{\lambda^j}{j!}.
 \]
-For every \(d\ge12\) and \(m\ge s^2\) we will prove
+For \(d\ge2\) and \(m\ge d(d-1)\) we show
 \begin{equation}\label{eq:comparison}
- \frac{S_d(\lambda)}{288\exp(2d/\lambda)(1+\lambda/d)}
-       \ \le\ M\ \le\ 2e^2 S_d(\lambda).
+ \frac{S_d(\lambda)}{72\exp(2d/\lambda)(1+\lambda/d)}
+       \ \le\ M\ \le\ 2\cosh^2(1) S_d(\lambda).
 \end{equation}
-In the regime of Theorem~\ref{thm:cost}, this gives
-\(\ln M=\ln S_d(\lambda)+O(1)\) uniformly for \(\lambda/D\) in
-compact subintervals of \((0,\infty)\).
+In particular, \(\ln M=\ln S_d(\lambda)+O(1)\) when \(\lambda/D\)
+stays in a compact subinterval of \((0,\infty)\) in this range.
 
-The term \(\lambda^j/j!\) measures the cost of matching order \(j\)
-in a likelihood expansion. The terms increase up to order \(\lambda\),
-but the required accuracy only forces orders up to about \(D\). The
-location of the largest required term explains the change in
-\eqref{eq:rate}. The main difficulty is to show that higher orders
-cannot jointly supply the required accuracy at much lower cost.
+The term \(\lambda^j/j!\) estimates the cost of matching order \(j\)
+in a likelihood expansion. The terms peak near \(\lambda\), while
+the error tolerance forces orders up to about \(D\). This competition
+explains the two branches in \eqref{eq:rate}. Two difficulties arise
+for smaller budgets. The likelihood norm can change exponentially,
+and a polynomial may need only a small fraction of its last coefficient.
+The best error one degree lower determines how much is needed.
+The converse must charge several orders at once because a single
+high coefficient can help many of them.
+
+Here is the correction to the truncated sum. Write \(E_h\) for the
+best relative error at degree \(h\), \(E_{-1}=1\), and \(q\) for the
+first degree with \(E_q<\tau\). The pilot must have \(m\ge q\).
+For each \(0\le j\le q\), multiply \(\lambda^j/j!\) by
+\[
+ \left(1-\frac{\tau}{E_{j-1}}\right)^2
+ \frac{\prod_{i=0}^{j-1}(1-i/n)^2}{\prod_{i=0}^{j-1}(1-i/m)} .
+\]
+The sum of these corrected terms gives \(M\) up to absolute factors
+at every feasible budget. To see why the first factor matters, fix \(q\ge1\) and let
+\(\tau\) increase to \(E_{q-1}\) from below. Degree \(q\) is still
+necessary, yet mixing two adjacent best approximants makes its leading
+coefficient arbitrarily small. The denominator records the cost of
+having only \(m\) trials to produce a term of degree \(j\).
+
+\clearpage
+\subsection{Related work}
+
+\paragraph{Evaluation and training.}
+M.~Chen et al.\ \cite[Eq.~(1)]{evaluation} estimate \pass{} from
+\(N\ge k\) samples with \(c\) successes by
+\(1-\binom{N-c}{k}/\binom Nk\). Tang et al.\ \cite[Lemma~1]{tang}
+use a leave-one-out gradient at group size \(k\).
+Walder and Karkhanis \cite[Theorem~2]{pkpo} give an unbiased gradient
+for \(N\ge k\). With binary rewards, apart from the common factor \(k\),
+one can weight each successful score by the fraction of
+\((k-1)\)-subsets of its siblings that all fail.
+At \(N=k\) this is exactly the zero-success indicator on the siblings.
+Z.~Chen et al.\ \cite[Eqs.~(14)--(15)]{training} compute group
+advantages from positive and negative counts. Thrampoulidis et al.\
+\cite{shaping} relate advantage shaping to surrogate objectives.
+Zheng \cite[Theorem~2.1]{zheng} gives the Bernstein representation
+of count-weighted successful scores. Zhang \cite[Theorem~3]{zhang}
+characterizes the degree bound for reward-dependent score weights,
+including the \pass{} obstruction at \(N<k\). We allow bias and
+require uniform ascent. Sections~\ref{sec:reuse} and~\ref{sec:baseline}
+price reuse with and without count baselines. Changing only the noise
+on failures can change the optimum by a factor of order \(D^5\).
+
+\paragraph{Extrapolation and approximation.}
+Singh and Singh \cite[Theorem~1]{singh} describe which population
+quantities a fixed rollout count identifies. Dewasurendra
+\cite[Theorem~1]{forecast} shows that the worst forecasting diameter
+over mixing laws equals twice the best uniform error for approximating
+\(x^k\) on \([0,1]\). The resulting transition is quadratic in the
+number of observations per task. Here the prompt window shrinks, the
+error is relative, and the objective is the second moment of an
+individual weight. On the rescaled window the target tends to
+\(e^{t-1}\). The leading degree scale for an exponential on a bounded
+interval is classical in approximation theory
+\cite[Theorems 2--3]{alman}. A degree bound alone gives no control of
+the weight needed to realize a polynomial.
+
+\paragraph{Angles and likelihoods.}
+Gustafson's operator angle \cite{gustafson,angle} gives the smallest
+cosine of a positive diagonal map. We realize its extremal direction
+by two positive prompt masses, including limits at the excluded
+endpoint. The binomial likelihood expansion is the Krawtchouk
+generating function \cite{dlmf}. The associated norm also appears
+in minimum-variance estimation with a prescribed mean
+\cite[Sections II--III]{rkhs}. Here the mean can vary throughout
+an open band. Section~\ref{sec:budget} gives a comparison with
+absolute constants across all pilot sizes.
 
 \section{The worst direction uses two prompts}\label{sec:angle}
 
@@ -224,7 +309,8 @@ At \(\theta=0\) the probabilities and gradients are exactly \(p_i,v_i\).
 
 \paragraph{Minimizing the cosine.}
 One prompt with \(G=I\) forces \(w(p)>0\) at each admissible \(p\).
-First suppose \(a>0\). Let a random variable \(R\) take values
+First suppose \(a>0\). The following calculation is the positive
+diagonal case of Gustafson's angle formula \cite[pp.~46--47]{angle}. Let a random variable \(R\) take values
 \(r(p_i)\) with probabilities \(q_i=u_i^2/\norm{u}_2^2\), and write
 \(h=\E_q R\). Since \((R-a)(R-c)\le0\),
 \[
@@ -276,7 +362,11 @@ zero, the maximum at \(1/k\), and the smallest ratio is
 Theorem~\ref{thm:angle}. A nonnegative rule with positive uniform margin exists exactly when
 \((k/n)^{n-m}<R_\kappa\). In the regime of \eqref{eq:rate} the left
 side tends to \(e\) and the right side to one, so negative weights
-become necessary.
+become necessary. For the unweighted Pass@1 direction at
+\(\kappa=25\), the spread is \((k/n)^n\), equal to \(R_{25}=9/4\)
+at \(k=3\). The minimum ratio is attained only at the excluded
+endpoint. Thus \(k=4\) in the opening example is the first possible
+strict inversion for these spectral bounds.
 
 \paragraph{A zero margin without an admissible zero.}
 Take \(k=4\), \(m=1\), \(b=(1,0)\) and \(\kappa=49\). The ratio
@@ -308,7 +398,9 @@ The binomial theorem gives
 Expand \(L_t=\sum_{j=0}^m P_j t^j\) and set \(H_j=\binom mj n^{-j}\).
 Comparing coefficients of \(t^jv^\ell\) yields
 \(\E_\pi P_jP_\ell=H_j\mathbf{1}_{j=\ell}\).
-These \(m+1\) orthogonal vectors form a basis since \(\pi\) has full
+With the normalization in \cite[Eq.~(18.23.3)]{dlmf}, substituting
+\(z=t/n\) gives \(P_j(i)=H_j K_j(i;1/k,m)\), a scaled Krawtchouk
+polynomial. These \(m+1\) orthogonal vectors form a basis since \(\pi\) has full
 support and \(H_j>0\). In \(W(t)=\sum_{j=0}^m a_j t^j\) the coefficients
 are \(a_j=\E_\pi b_J P_j(J)\). Consequently every polynomial of degree
 at most \(m\) has a unique count rule, and its endpoint cost is
@@ -338,13 +430,13 @@ Differentiation gives, for \(0\le j\le n\),
  0<f^{(j)}(t)=B_{n,j}\left(\frac n{n+1}\right)^j
             \left(\frac{n+t}{n+1}\right)^{n-j}\le1.
 \]
-For \(m\ge s^2\) and \(j\le d\), both \(B_{m,j}\) and \(B_{n,j}\)
-exceed \(1/2\). Thus the cost at scale \(1/j!\) is between
+For \(m\ge d(d-1)\) and \(j\le d\), both \(B_{m,j}\) and \(B_{n,j}\)
+are at least \(1/2\). Thus the cost at scale \(1/j!\) is between
 \(\lambda^j/j!\) and \(2\lambda^j/j!\) throughout this range.
 
 \section{A feasible rule by interpolation}\label{sec:upper}
 
-Assume \(d\ge12\) and \(m\ge s^2\) through Section~\ref{sec:lower}.
+Assume \(d\ge2\) and \(m\ge d(d-1)\) through Section~\ref{sec:lower}.
 An interpolant must meet the tolerance and control the coefficients
 in \eqref{eq:energy}. The zeros of a shifted Chebyshev polynomial
 give both estimates. Its extrema will supply the lower bound.
@@ -395,12 +487,14 @@ Adjoining the nodes successively gives the Newton expansion
 \[
  W(t)=\sum_{h=0}^d f[y_0,\ldots,y_h]\prod_{i<h}(t-y_i).
 \]
-The divided difference is bounded by \(1/h!\), and the absolute
-coefficient of \(t^j\) in the product is at most \(\binom hj\) since
-all \(y_i\in[0,1]\). Thus
+For any such interpolation nodes the contribution of order \(h=j+r\)
+to \(a_j\) has sign \((-1)^r\) or vanishes. Its magnitude is bounded by
+\(B_{n,h}\binom hj/h!\le B_{n,j}/(j!r!)\) since \(f^{(h)}\le B_{n,h}\)
+and all nodes are in \([0,1]\). Summing the even and odd offsets
+separately gives the factors \(\cosh(1)\) and \(\sinh(1)\). Thus
 \[
- |a_j|\le\sum_{h=j}^d\frac{\binom hj}{h!}\le\frac{e}{j!},\qquad
- \cost(W)\le 2e^2\sum_{j=0}^d\frac{\lambda^j}{j!}.
+ |a_j|\le \cosh(1)B_{n,j}/j!,\qquad
+ \cost(W)\le 2\cosh^2(1)\sum_{j=0}^d\frac{\lambda^j}{j!}.
 \]
 Here we used \eqref{eq:energy} and \eqref{eq:product}. This proves the
 upper bound in \eqref{eq:comparison}.
@@ -452,17 +546,32 @@ Then \(T_j(2x_i-1)=(-1)^{j-i}\) has the sign of \(\ell_i\).
 Applying \(\Delta_j\) to this polynomial gives
 \(\sum_i|\ell_i|=4^j/2\), its leading coefficient.
 
-All Taylor coefficients of \(f\) through degree \(n\) are positive.
-Equations \eqref{eq:product} and \eqref{eq:divided} imply
-\(\Delta_j f\ge C_n B_{n,j}/j!\). For a feasible \(W\),
-\(|W-f|<\tau f\le\tau\). Since \(4^d d!\,\tau<8\), it follows that
+We claim that every feasible \(W\) satisfies
 \begin{equation}\label{eq:forced}
- j!\Delta_j W\ge C_n B_{n,j}-\frac{\tau4^j j!}{2}
- >\frac16-\frac1d\ge\frac1{12},\qquad 1\le j\le d-1 .
+ j!\Delta_j W>1/6\qquad(0\le j\le d-1).
 \end{equation}
-Indeed, \(\tau4^j j!/2\le\tau4^{d-1}(d-1)!/2<1/d\).
-At order zero, \(W(0)>(1-\tau)C_n>1/12\) since \(d\ge12\)
-forces \(\tau<1/2\).
+At zero use \(W(0)>(1-\tau)C_n\) and \(\tau<1/4\), since
+\(4^d d!\tau<8\) and \(d\ge2\). For \(d=2\), the remaining test gives
+\(\Delta_1W>1-C_n-\tau(1+C_n)\ge7/36\), as \(C_n\le4/9\).
+
+Suppose \(d\ge3\) and \(1\le j<d\). The extrema are symmetric about
+\(1/2\), so the absolute weights are symmetric as well. Convexity
+bounds \(f\) by the chord between \(C_n\) and one. Also
+\(\Delta_j t^{j+1}=\sum_i x_i=(j+1)/2\), by subtracting the monic
+nodal product. Keeping two positive terms of \(\Delta_j f\) gives
+\[
+ \begin{aligned}
+ j!\Delta_j W
+ &> C_n B_{n,j}\Big(1+\frac{1-j/n}{2}\Big)
+       -\frac{1+C_n}{2}\,\frac{\tau4^j j!}{2}\\
+ &> C_n\Big(\frac12+\frac1d\Big)\Big(\frac32-\frac1{2d}\Big)
+       -\frac{1+C_n}{2d}>\frac16 .
+ \end{aligned}
+\]
+Indeed \(B_{n,j}\ge1/2+1/d\) by \eqref{eq:product}, \(j/n\le1/d\)
+and \(\tau4^j j!/2<1/d\). The last expression is increasing in
+\(C_n\). At \(C_n=1/e\) it decreases with \(1/d\) and exceeds
+\(1/6\) even at \(d=3\).
 
 \subsection{Combining the constraints}\label{sec:joint}
 
@@ -486,8 +595,8 @@ where the two factors in the summand are \(2^{-r/2}\) and
 \((2d/\lambda)^{r/2}/\sqrt{r!}\). On the other hand, \eqref{eq:forced}
 and the order-zero bound imply
 \[
- \norm{Y}_2^2\ge\frac1{144}\sum_{j=0}^{d-1}\frac{1}{(j!)^2 H_j}
- \ge\frac{S_{d-1}(\lambda)}{144}.
+ \norm{Y}_2^2\ge\frac1{36}\sum_{j=0}^{d-1}\frac{1}{(j!)^2 H_j}
+ \ge\frac{S_{d-1}(\lambda)}{36}.
 \]
 Since \(\norm{X}_2^2=\cost(W)\) and
 \(S_d\le(1+\lambda/d)S_{d-1}\), taking the infimum proves the lower
@@ -505,7 +614,7 @@ Integration of \(\ln x\) on consecutive unit intervals gives
 \end{equation}
 Comparison at \((1\pm\varepsilon)D\) for each fixed
 \(0<\varepsilon<1\) shows that \(d/D\to1\). The hypothesis
-\(D^2=o(m)\) now ensures \(m\ge s^2\) eventually. In
+\(D^2=o(m)\) now ensures \(m\ge d(d-1)\) eventually. In
 \eqref{eq:comparison}, both comparison factors stay bounded away
 from zero and infinity when \(\lambda/D\) stays in a compact
 subinterval of \((0,\infty)\).
@@ -524,7 +633,8 @@ Since \(x_*/D\to\min(1,\rho)\), division by \(D\) gives
 from either side. By \eqref{eq:window}, \(1\le\Mw/M\le e^{1/\lambda}\to1\).
 This proves Theorem~\ref{thm:cost}.
 
-\paragraph{The path \(\lambda=D\).}
+\paragraph{The path \(\lambda=D\) with \(m\ge d(d-1)\).}
+Here we retain the budget condition of \eqref{eq:comparison}.
 The mean value theorem in \eqref{eq:cutoff} first gives
 \(d-D=O(D/\ln D)\). Substitution then gives
 \(d=D-\beta D/\ln D+O(D/(\ln D)^2)\). On the particular path
@@ -558,6 +668,593 @@ The factorial estimate gives the same lower exponent as in
 The extrema and the joint bound in Section~\ref{sec:lower} recover
 the stronger constant-factor estimate \eqref{eq:comparison}.
 
+\section{How many trials are needed?}\label{sec:budget}
+
+The approximation problem makes sense even before a pilot size is
+chosen. For fixed \(n\) put
+\[
+ E_h=\min_{\deg P\le h}\norm{P/f-1}_\infty,\qquad
+ E_{-1}=1,\qquad q=\min\{h\ge0:E_h<\tau\}.
+\]
+Here the degrees are integers. A minimizing sequence is bounded
+in the uniform norm, hence also in coefficient norm by finite
+dimensionality. A convergent subsequence gives the minimum. We have \(E_n=0\) and \(E_h>0\) for \(h<n\). By
+\eqref{eq:energy}, the exact feasibility test is \(m\ge q\).
+In particular, equality \(E_m=\tau\) rules out the open band.
+
+\subsection{The cost of the last required order}\label{sec:last}
+
+For \(0\le j\le q\le m\), define
+\[
+ \delta_j=1-\frac{\tau}{E_{j-1}},\qquad
+ U_j=\frac{B_{n,j}^2}{(j!)^2 H_j}
+     =\frac{B_{n,j}^2}{B_{m,j}}\frac{\lambda^j}{j!},
+ \qquad V=\sum_{j=0}^q\delta_j^2 U_j.
+\]
+If \(\tau\) is just below \(E_{q-1}\), an interpolant of degree \(q\)
+may spend too much on its leading coefficient. The factor
+\(\delta_q^2\) accounts for precisely this loss, up to absolute factors.
+At \(\tau=E_{q-1}\) it vanishes even though degree \(q\) is necessary.
+
+\begin{proposition*}[All feasible budgets]
+For every \(1\le m<n\) with \(q\le m\),
+\[
+ \frac{V}{2e^2 A^2}\le M\le 9\cosh^2(1)\,V,
+ \qquad A=\sum_{r\ge0}\sqrt{\frac{\binom{12+r}{r}}{r!}} .
+\]
+The window cost satisfies \eqref{eq:window}. Thus the constants in the
+comparison with \(V\) are independent of \(m,n,\tau\).
+\end{proposition*}
+
+\paragraph{Alternation and the degree test.}
+Write \(P_h\) for a best polynomial. We recall the alternation
+argument for the relative error \cite[Section 3.11]{dlmf}.
+For \(0\le h<n\), \(P_h\ne0\) since a positive constant gives error
+below one. The derivative of \(P_h/f\) has numerator
+\((n+t)P_h'-nP_h\), a nonzero polynomial of degree at most \(h\).
+There are at most \(h+2\) contacts with the two error bounds, including
+endpoints. If their signs change at most \(h\) times in order, a
+polynomial of degree at most \(h\) can be chosen with the sign of
+\(f-P_h\) at every contact. Place one simple root in each gap where
+the sign changes. Adding a small positive multiple improves the error
+on neighborhoods of the contacts, with uniform slack on the compact
+remainder. This contradicts optimality. Hence there are \(h+2\) alternating
+contacts, and \(P_h\) interpolates \(f\) at \(h+1\) intervening points.
+
+For \(1\le j\le n\), take the contacts of \(P_{j-1}\) as nodes.
+The signs of \(f-P_{j-1}\) agree with those of the divided difference
+weights, since both alternate and \(\Delta_j f>0\). Thus
+\begin{equation}\label{eq:best}
+ E_{j-1}=\max_{0\le x_0<\cdots<x_j\le1}
+ \frac{\Delta_j f}{\sum_i |\ell_i|f(x_i)},\qquad
+ \frac{2 C_n B_{n,j}}{4^j j!}\le E_{j-1}
+ \le\frac{2B_{n,j}}{C_n4^j j!}.
+\end{equation}
+Arbitrary nodes give the lower test by annihilating \(P_{j-1}\).
+Chebyshev extrema give the displayed lower estimate, and interpolation
+at the zeros gives the upper one since \(f^{(j)}\le B_{n,j}\).
+In particular \(E_j/E_{j-1}\le2/3\) for \(1\le j\le n\).
+For \(2\le j<n\) the ratio is bounded by \(e^2/[4(j+1)]\).
+For \(j=1\) use \(E_0=(1-C_n)/(1+C_n)\ge5/13\) and
+\(E_1\le e/16\), since \(C_n\le C_2=4/9\). Also \(E_0<1/2\).
+Consequently \(\delta_j\ge1/3\) whenever \(j<q\).
+
+\paragraph{Upper bound.}
+For \(q=0\), constants decreasing to \(1-\tau\) from above are feasible
+eventually because \(1-\tau<(1+\tau)C_n\). They give the required
+upper bound and even \(\Mw=(1-\tau)^2\), by evaluation at \(p=0\).
+Otherwise mix \(P_{q-1}\) and \(P_q\), assigning \(P_q\) the fraction
+\[
+ \theta=\frac{E_{q-1}-\tau}{E_{q-1}-E_q}\le3\delta_q.
+\]
+This mixture meets the closed band. Slightly increasing \(\theta<1\)
+gives strict feasibility, so its limiting energy bounds the infimum.
+At each order the Newton bound in Section~\ref{sec:upper} gives
+\( |[t^j]P_h|\le\cosh(1)\, B_{n,j}/j!\).
+At \(j=q\) only \(P_q\) contributes.
+Using \(\delta_j\ge1/3\) at the remaining orders proves the upper bound.
+
+\paragraph{Lower bound.}
+Use the maximizing nodes of \eqref{eq:best} separately for each order
+\(1\le j\le q\). Every feasible \(W\) satisfies
+\[
+ \Delta_j W\ge\Delta_j f-\tau\sum_i|\ell_i|f(x_i)
+       =\delta_j\Delta_j f\ge C_n\delta_j B_{n,j}/j!.
+\]
+At order zero the same bound holds by evaluation at zero. For the present node sets define
+\(Y_j=\Delta_j W/\sqrt{H_j}\) for every
+\(0\le j\le J_*=\min(q,\lfloor12\lambda\rfloor)\) and use all
+\(X_0,\ldots,X_m\) from Section~\ref{sec:joint}. For \(j\le J_*\), the majorant in that section satisfies
+\[
+ R_{j,r}\le\frac{1}{r!}\prod_{i=1}^r\frac{j+i}{\lambda i}
+       \le\frac{1}{r!}\binom{12+r}{r}.
+\]
+The same triangle inequality gives
+\(C_n^2\sum_{j\le J_*}\delta_j^2 U_j\le\norm{Y}_2^2
+\le A^2\cost(W)\). The series for \(A\) converges by the ratio test.
+
+We record a slightly stronger tail estimate for use in
+Section~\ref{sec:reuse}. For \(j>12\lambda\) with \(j\le q\),
+\(B_{m,j}\ge B_{j,j}=j!/j^j\ge e^{-j}\), so
+\(U_j\le(e^2\lambda/j)^j\le\exp(e^2\lambda-j)\).
+Starting at \(\lfloor12\lambda\rfloor+1\) and summing gives
+\[
+ \sum_{12\lambda<j\le q}(1+j) U_j\le
+ e^{-(12-e^2)\lambda}\left(\frac{12\lambda+2}{1-e^{-1}}
+           +\frac{e^{-1}}{(1-e^{-1})^2}\right)<1
+ \quad(\lambda\ge1).
+\]
+Since \(0\le\delta_j\le\delta_0\), this discarded part of \(V\) is
+bounded by its order-zero term. This proves the proposition.
+
+\paragraph{When the endpoint is exactly worst.}
+In fact \(\Mw=M\) eventually along any feasible sequence with
+\(\lambda\to\infty\) and \(\tau\to0\). Here is a finite sufficient test.
+Write \(p_*=1/k\), \(\pi_0=(1-p_*)^m\), and \(C=\E_{p_*}b_J^2\).
+If
+\[
+ (1-mp_*)C\ge\pi_0 b_0^2 ,
+\]
+then \(\sup_{I_k}\E_p b_J^2=C\). Indeed, for \(p\le p_*\) the
+likelihood ratio is largest among positive counts at one. Moving
+their entire endpoint contribution to count one gives an upper bound
+\[
+ b_0^2(1-p)^m+c\,mp(1-p)^{m-1},\qquad
+ c=\frac{C-\pi_0 b_0^2}{mp_*(1-p_*)^{m-1}} .
+\]
+This agrees with \(C\) at \(p_*\). Its derivative has the sign of
+\(c(1-mp)-b_0^2(1-p)\), nonnegative throughout the window since the
+test gives \(c\ge b_0^2(1-p_*)/(1-mp_*)\).
+For feasible rules \(b_0\to1\) and \(w(p_*)\to e^{-1}\) uniformly
+in the stated regime. But \(\pi_0\to1\) and
+\( |w(p_*)-\pi_0 b_0|^2\le(1-\pi_0)C\).
+Thus \(C\) diverges uniformly and the test eventually holds for every
+feasible rule. Taking infima proves the assertion.
+
+\subsection{Locating the feasibility threshold}\label{sec:feasibility}
+
+Equation~\eqref{eq:best} is an exact variational criterion. A sharper estimate
+shows the scale on which the transition occurs. Uniformly in
+\(n\ge j\) as \(j\to\infty\),
+\begin{equation}\label{eq:weighted}
+ E_{j-1}=\frac{2B_{n,j}}{4^j j!}\,e^{-j/(2n)}
+                   \bigl(1+O(1/j)\bigr).
+\end{equation}
+There are two factors to compute, the first omitted Chebyshev
+coefficient and the effect of dividing the error by \(f\).
+
+Write \(t=(1+\cos u)/2\) and let \(a_j^*\) be the coefficient of
+\(\cos(ju)\) in \(f(t)\). Expanding \(t^h=\cos^{2h}(u/2)\) gives,
+for \(j\ge1\),
+\[
+ a_j^*=2C_n\sum_{h=j}^n
+       \frac{B_{n,h}}{4^h h!}\binom{2h}{h-j}.
+\]
+The ratio of the term at \(h=j+r+1\) to its predecessor is
+\[
+ \frac{\xi_r}{r+1},\qquad
+ \xi_r=\left(1-\frac{j+r}{n}\right)_+
+          \frac{2j+2r+1}{2(2j+r+1)} ,
+\]
+where \(z_+=\max(z,0)\) extends the recurrence by zeros. For
+\(\xi=(1-j/n)/2\), we have \(0\le \xi_r\le1\) and
+\(|\xi_r-\xi|\le2r/j\). Telescoping the products gives
+\(\bigl|\prod_{i<r}\xi_i-\xi^r\bigr|\le r(r-1)/j\).
+After division by \(r!\) and summation this yields
+\[
+ a_j^*=\frac{2C_nB_{n,j}}{4^j j!}\bigl(e^\xi+O(1/j)\bigr),
+ \qquad \sum_{h>j} a_h^*=O(a_j^*/j).
+\]
+For the tail, each coefficient is at most \(e\) times its first
+summand including the prefactor, and successive first summands have
+ratio at most \(1/[4(j+1)]\).
+
+It remains to find the distance of \(\cos(ju)\) from lower degrees
+in the norm \(\norm{\,\cdot\,/f}_\infty\). For the limiting weight
+\(e^{1-t}\), Bernstein's weighted Chebyshev asymptotic gives the
+limit \(e^{1/2}\) \cite{alpan}. To keep a uniform remainder, truncate
+the real part of \(e^{iju}\exp(e^{-iu}/2)\). The polynomial
+\[
+ R_j(t)=\sum_{h=0}^j\frac{\cos((j-h)u)}{2^h h!}
+       = e^{\cos u/2}\cos(ju-\tfrac12\sin u)+O(1/(j+1)!)
+\]
+differs from \(\cos(ju)\) only in lower degrees. Since
+\(f(t)=e^{(\cos u-1)/2}(1+O(1/n))\) uniformly, this gives an upper
+bound \(e^{1/2}+O(1/j)\) for the distance. The phase increases from
+zero to \(j\pi\). At its successive multiples of \(\pi\), \(R_j/f\)
+alternates with magnitude at least \(e^{1/2}-O(1/j)\). Improving on
+this lower bound would force \(j\) sign changes in a polynomial of
+degree below \(j\). Combining the distance with \(a_j^*\), the tail
+bound and \(C_n=e^{-1}(1+O(1/n))\) proves \eqref{eq:weighted}.
+
+\subsection{The exponent at linear budgets}\label{sec:linear}
+
+Assume \(D\to\infty\), \(\lambda/D\to\rho\in(0,\infty)\).
+If \(m\le d-2\), then \(j=m+1\le d-1\).
+Here \(j^2/n=O(1)\) and \(j/n=o(1)\), so
+\(B_{n,j}\) stays bounded away from zero by summing
+\(\ln(1-i/n)\ge-2i/n\). But \(4^j j!\tau<2/d\), so
+\eqref{eq:best} precludes feasibility. For \(m\ge d-1\),
+\(n\) is at least a positive constant times \(D^2\).
+Using the same calculation at \(j=d-1\) and the degree-\(d\)
+interpolant of Section~\ref{sec:upper} (whose error bound only needs
+\(d+1\le n\)) gives
+\[
+ q\in\{d-1,d\}\quad\text{eventually}.
+\]
+Hence \(m\ge d\) suffices, and the only borderline budget is
+\(m=d-1\), feasible exactly when \(E_{d-1}<\tau\).
+There \(B_{n,d}\to e^{-1/(2\rho)}\) by expanding its logarithm.
+By \eqref{eq:weighted}, a fixed positive gap above
+\(2e^{-1/(2\rho)}\) for \(4^d d!\tau\) gives feasibility and a fixed
+gap below gives infeasibility. At finer
+precision use \eqref{eq:best}.
+
+\begin{proposition*}[Pilot-budget transition]
+Suppose in addition that \(m/D\to\alpha\in[0,\infty]\).
+If \(\alpha<1\), both costs are eventually infinite. If \(\alpha>1\),
+both are eventually finite. For \(\alpha\ge1\), along every feasible
+subsequence, \(\Mw=M\) eventually and
+\begin{equation}\label{eq:budget}
+ \lim\frac{\ln M}{D}=\lim\frac{\ln\Mw}{D}
+ =\max_{0\le x\le1}\Phi_{\alpha,\rho}(x),\quad
+ \Phi_{\alpha,\rho}(x)=x(1+\ln(\rho/x))+g_\alpha(x),
+\end{equation}
+where \(g_\alpha(x)=x+(\alpha-x)\ln(1-x/\alpha)\) for finite
+\(\alpha\), \(g_\infty=0\), and values at the endpoints are continuous
+extensions.
+\end{proposition*}
+
+\begin{proof}
+The feasibility statements follow from \(d/D\to1\) and the preceding
+tests. For feasible budgets, \(B_{n,j}\) is uniformly bounded below by
+a positive constant through order \(d\). If \(j\le q\) and
+\(j/D\to x\), Stirling's estimate gives
+\[
+ \frac{\ln(\lambda^j/j!)}{D}\to x(1+\ln(\rho/x)),\qquad
+ -\frac{\ln B_{m,j}}{D}\to g_\alpha(x).
+\]
+For finite \(\alpha\) use \(B_{m,j}=m!/((m-j)!m^j)\). The remainder
+is \(O(\ln(m+1)/D)\) even at \(j=m\), with \(0\ln0=0\).
+For \(\alpha=\infty\), the log product is \(O(j^2/m)=o(D)\).
+The largest \(U_j\) through \(q\) bounds \(V/(q+1)\) from above.
+Conversely, each \(x\in[0,1]\) is approached by orders
+\(j=\min(\lfloor xD\rfloor,q-1)\) with \(\delta_j\ge1/3\).
+Taking subsequences of maximizing orders for the upper bound and
+these orders for the lower bound proves \eqref{eq:budget} by the
+all-budget comparison. The endpoint test in Section~\ref{sec:last}
+gives eventual equality of the two costs.
+\end{proof}
+
+\paragraph{Where the maximizing order moves.}
+At infinite \(\alpha\) the maximum gives \eqref{eq:rate}. For finite
+\(\alpha\), the derivative on \((0,1)\) is
+\[
+ \Phi'_{\alpha,\rho}(x)=\ln\frac{\rho}{x(1-x/\alpha)}.
+\]
+If \(\alpha\ge2\), the smaller root of \(x(1-x/\alpha)=\rho\)
+moves continuously to one at \(\rho=1-1/\alpha\). Above that value the
+endpoint maximizes. For \(1\le\alpha<2\) the only candidates in
+\(1-1/\alpha<\rho<\alpha/4\) are the smaller root \(x_-\) and one.
+Their values cross exactly once. Indeed,
+\(\Phi(1)-\Phi(x_-)\) has derivative \((1-x_-)/\rho>0\) in \(\rho\).
+It is negative at the lower limit by the derivative test
+(and tends to \(-\infty\) for \(\alpha=1\)), and positive at the upper
+limit. Below this interval the smaller root wins, and above it the
+endpoint wins.
+
+At \(\alpha=1\) the two candidate values are \(2x_-+\ln(1-x_-)\)
+and \(2+\ln\rho\). The tie therefore occurs at
+\(\rho_c=u(1-u)\), where \(u\in(0,1/2)\) solves \(\ln u=2(u-1)\).
+Figure~\ref{fig:change} illustrates the jump. In particular,
+\(m=\lceil D\rceil\) is eventually feasible by \eqref{eq:cutoff}
+and at \(\rho=1\) the exponent is two. Taking \(m=d-2\) gives
+the same limiting budget ratio and infeasibility.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small, line cap=round, line join=round]
+\def\rr{0.161903}
+\def\uu{0.203188}
+\foreach \off/\ys/\top/\tit in {0/2.95/1/Maximizing order,7.55/1.475/2/Cost exponent}{
+  \begin{scope}[shift={(\off,0)},x=5.9cm,y=\ys cm]
+  \draw[thin] (0,1.07*\top) -- (0,0) -- (1.055,0);
+  \node[above] at (.5,1.09*\top) {\tit};
+  \foreach \u/\lab in {\rr/\rho_c,.5/0.5,1/1}
+    \draw[thin] (\u,0) -- ++(0,-2pt) node[below=1pt] {\(\lab\)};
+  \node[right] at (1.05,0) {\(\rho\)};
+  \node[below left] at (0,0) {\(0\)};
+  \draw[thin] (0,1) -- ++(-2pt,0) node[left] {\(1\)};
+  \draw[densely dashed,line width=.7pt] (0,0) -- (1,1);
+  \ifnum\top=1
+    \draw[dotted] (\rr,0) -- (\rr,1);
+    \draw[line width=1pt] plot[domain=0:\uu,samples=28] ({\x*(1-\x)},\x);
+    \draw[line width=1pt] (\rr,1) -- (1,1);
+    \fill (\rr,1) circle[radius=1.7pt] (\rr,\uu) circle[radius=1.7pt];
+  \else
+    \draw[thin] (0,2) -- ++(-2pt,0) node[left] {\(2\)};
+    \draw[dotted] (\rr,0) -- (\rr,.179239);
+    \draw[line width=1pt] plot[domain=0:\uu,samples=28]
+      ({\x*(1-\x)},{2*\x+ln(1-\x)});
+    \draw[line width=1pt] plot[domain=\rr:1,samples=90] (\x,{2+ln(\x)});
+    \fill (\rr,.179239) circle[radius=1.7pt];
+  \fi
+  \end{scope}
+}
+\end{tikzpicture}
+\caption{Maximizers \(x\) and maximum values in \eqref{eq:budget}
+for \(0<\rho\le1\). Solid curves show \(\alpha=1\) along feasible
+sequences, dashed lines show \(\alpha=\infty\). At
+\(\rho_c\simeq0.162\) both \(u\) and one maximize the finite-budget
+profile. The exponent is continuous there.}
+\label{fig:change}
+\end{figure}
+
+\subsection{Reusing the trials in a score update}\label{sec:reuse}
+
+There is a direct way to use every trial for both scoring and
+weighting. Consider \(N=m+1\) independent, identically distributed
+pairs \((R_i,S_i)\) for one prompt. The binary reward has mean \(p\)
+and the score vector satisfies \(\E[R_i S_i]=v=\nabla p\).
+Put \(K=\sum_i R_i\) and use
+\[
+ \widehat g_b=\frac1N\sum_{i=1}^N R_i S_i b_{K-R_i}.
+\]
+Each multiplier is independent of the draw it weights, although the
+summands are dependent. Thus \(\E\widehat g_b=w(p)v\).
+This is Zheng's count representation \cite[Theorem~2.1]{zheng},
+with his coefficient at \(K\ge1\) equal to \(b_{K-1}/N\). It transfers
+Theorem~\ref{thm:angle} directly. We now quantify the cost of reuse
+over all rules in the same band.
+
+At \(p=p_*=1/k\) suppose \(0<L=\E\|R_i S_i\|_2^2<\infty\).
+Set \(\eta=\|v\|_2^2/(p_* L)\in[0,1]\) by Cauchy--Schwarz. Conditioning
+on \(K\), as in the variance decomposition in \cite[Theorem~4.3]{zheng},
+or expanding the square gives
+\begin{equation}\label{eq:reuse}
+ \frac{N}{L}\E\|\widehat g_b\|_2^2
+ =\E_{p_*}\big[(1+\eta J)b_J^2\big],
+ \qquad J\sim\binlaw(m,p_*).
+\end{equation}
+Indeed, the diagonal contributes \(\E b_J^2\). The cross terms
+contribute \(m\|v\|_2^2\E b_{1+J'}^2/L\), where
+\(J'\sim\binlaw(m-1,p_*)\). Use
+\(\E J b_J^2=mp_*\E b_{1+J'}^2\).
+
+For every feasible budget the infimum of \eqref{eq:reuse} over
+\(b\in\B\) is within absolute factors of
+\[
+ V_\eta=\sum_{j=0}^q (1+\eta j)\delta_j^2 U_j.
+\]
+To prove this, first observe the exact identity
+\[
+ \sum_{j=0}^m jX_j^2
+ =mp_*(1-p_*)\E(b_{1+J'}-b_{J'})^2
+ =(1-p_*)\E J(b_J-b_{J-1})^2 ,
+\]
+where the summand at \(J=0\) is zero. Differentiate the binomial
+mean to get \(W'(t)=-mp_*\E_p(b_{1+J'}-b_{J'})\), using
+\(J'\sim\binlaw(m-1,p)\) at \(p=(1-t)/k\).
+Apply \eqref{eq:energy} at size \(m-1\) to this difference,
+whose order \(j-1\) has norm factor
+\(\binom{m-1}{j-1}n^{1-j}=jnH_j/m\). The identity also holds
+for \(m=1\) by evaluation at count zero.
+Adding an independent Bernoulli draw to \(J'\) gives
+\(\E b_J^2\ge(1-p_*)\E b_{J'}^2\).
+Since \(\E J b_{J-1}^2=mp_*\E b_{J'}^2
+\le(m/n)\E b_J^2\) and \(p_*\le1/3\), the inequality
+\((a+b)^2\le2a^2+2b^2\) in both directions compares
+\eqref{eq:reuse} with \(\sum_j(1+\eta j)X_j^2\) within a factor of three. In detail,
+writing \(T=\E Jb_J^2\) and \(U=\sum_j jX_j^2\), we have
+\(U\le2T+2\cost(W)\) and \(T\le3U+2\cost(W)\).
+
+The upper construction bounds each coefficient separately. For the
+lower bound multiply each \(Y_j\) by \(\sqrt{1+\eta j}\) and each
+\(X_{j+r}\) by \(\sqrt{1+\eta(j+r)}\). The offset bounds only decrease.
+This proves the comparison with \(V_\eta\) using the weighted tail
+estimate above. Since \(V\le V_\eta\le(1+q)V\) and \(q=O(D)\) in the
+regime of \eqref{eq:budget}, the infimum of the normalized endpoint
+second moment over feasible rules has the same exponent.
+Recovering the unnormalized cost requires the factor \(L/N\),
+which can itself depend on the budget.
+
+
+\subsection{What a count baseline can save}\label{sec:baseline}
+
+Subtracting a baseline based on the other draws preserves the mean
+when \(\E_p S_i=0\) \cite[Section~4]{pkpo}. Its effect on the cost is
+quite different at a single probability and over a window. Consider
+\[
+ \widehat g_{b,c}=\frac1N\sum_{i=1}^N
+        (R_i b_{K-R_i}-c_{K-R_i})S_i .
+\]
+Allow scalar coefficients depending only on the binary rewards and
+independent randomness, common to all \(p\). Averaging over this
+randomness and permutations preserves the mean by exchangeability
+and cannot increase second moments by convexity. With \(j\) other
+successes the two remaining coefficients are arbitrary, hence of
+the form \(b_j-c_j,-c_j\) before division by \(N\). Cross-prompt
+shrinkage \cite{zeng} uses additional information.
+
+For each \(0<p\le p_*\), assume independent identically distributed
+pairs, \(\E_p S_i=0\), \(v(p)=\E_p R_i S_i\ne0\) and finite score
+second moments. As in Section~\ref{sec:reuse}, \(L(p)=\E_p\|R_i S_i\|_2^2\) and
+\(\eta(p)=\|\E_p[S_i\mid R_i=1]\|_2^2/\E_p[\|S_i\|_2^2\mid R_i=1]\).
+For a set of probabilities \(P\subset(0,p_*]\) define
+\[
+ T(P)=\inf_{b\in\B,\ c\in\R^{m+1}}\ \sup_{p\in P}
+             \frac{N}{L(p)}\E_p\|\widehat g_{b,c}\|_2^2 .
+\]
+The band on \(b\) always uses the entire window. Write \(p_0=p_*\),
+\(z=1-1/D\), \(p_1=zp_0\), \(p_2=z^2 p_0\) and
+\(\eta_\circ=\min(\eta(p_0),\eta(p_1))\).
+
+\begin{proposition*}[Two probabilities suffice for the exponent]
+Along feasible sequences with \(D\to\infty\) and
+\(\lambda/D\to\rho\in(0,\infty)\), there are constants \(a_\rho,A_\rho>0\)
+such that eventually
+\begin{equation}\label{eq:two}
+ a_\rho \eta_\circ D^{-4} V
+   \le T(\{p_0,p_1\}) \le T((0,p_*]) \le A_\rho D V .
+\end{equation}
+Thus if \(\ln(1/\eta_\circ)=o(D)\), both normalized costs have
+the exponent in \eqref{eq:budget} whenever \(m/D\to\alpha\). Both powers of \(D\) in \eqref{eq:two} are sharp over score laws even with \(\eta\equiv1\).
+\end{proposition*}
+
+\begin{proof}
+For the upper bound take \(c=0\). The identity \eqref{eq:reuse}
+holds at each \(p\) with the corresponding \(L,\eta\) and count law.
+Since \(\eta\le1\) and the likelihood relative to \(p_*\) is at most
+\(e^{1/\lambda}\), the construction for \(V_1\le(1+q)V\) suffices.
+
+For the converse, condition on \(K=h\). The conditional score means
+are \(v(p)/p\) and \(-v(p)/(1-p)\). The conditional mean of the update
+is \(v(p)Y_h(p)/(Np)\), where, omitting terms of zero multiplicity,
+\[
+ Y_h(p)=h(b_{h-1}-c_{h-1})+(N-h)\frac{p}{1-p}c_h .
+\]
+The two minus signs on failure cancel. Let \(T\) be the larger normalized second moment of this rule at
+\(p_0,p_1\). Jensen's inequality gives
+\(\E_p Y_K(p)^2\le NpT/\eta(p)\) at both points. One point permits
+cancellation between the two terms. At two points the odds differ
+by at least \(p_0/D\), and each is at most \(2p_0\).
+The count law at \(p_1\) is bounded by \(e\) times that at \(p_0\)
+since \(N\le n\). Subtracting the two equations for \(Y_h\) to bound
+\((N-h)c_h\), then substituting back, gives
+\[
+ \E_{p_1}\!\left[K^2(b_{K-1}-c_{K-1})^2
+           +p_0^2(N-K)^2c_K^2\right]
+ \le C D^2 Np_0 T/\eta_\circ .
+\]
+Here \(C\) denotes an absolute constant which may increase.
+Selecting one success or one failure in the count reduces \(N\)
+to \(m\). With \(J\sim\binlaw(m,p_1)\), dividing by \(Np_0\) gives
+\[
+ \E_{p_1}\!\left[(1+J)(b_J-c_J)^2+p_0(N-J)c_J^2\right]
+ \le C D^2 T/\eta_\circ ,
+\]
+since \(z\ge1/2\) eventually. The second weight becomes small near
+\(J=m\). To absorb it, change the law once more to \(p_2\). The ratio
+at \(j\) to the law at \(p_1\) is at most
+\(e z^j\le e D/(j+1)\le e D(N-j)/N\) by the geometric sum.
+Using \(Np_0\le1\) yields
+\[
+ \E_{p_2} b_J^2\le \frac{C D^3}{Np_0}\frac{T}{\eta_\circ}.
+\]
+
+It remains to show that moving the reference law to \(p_2\) preserves
+the lower bound on the pilot cost. Put \(t_2=1-kp_2\).
+Centering the likelihood calculation of Section~\ref{sec:energy} at
+\(p_2\) replaces \(tv/n\) in its kernel by
+\((t-t_2)(v-t_2)/(k^2p_2(1-p_2))\). Thus in powers of \(t-t_2\)
+the energy weights are
+\[
+ \widetilde H_j=H_j r^j,\qquad
+ r=\frac{p_0(1-p_0)}{p_2(1-p_2)}=1+O(1/D).
+\]
+The same divided differences still force the bounds in
+Section~\ref{sec:last}, since their nodes and the band have not
+changed. On \([0,1]\), \(|\Delta_j(t-t_2)^\ell|\le\binom\ell j\)
+by differentiation. In Section~\ref{sec:joint} the offset bound for
+\(j\le q\) is therefore \((r(q+1)/\lambda)^{s/2}/\sqrt{s!}\)
+at offset \(s\). Its sum stays bounded in terms of \(\rho\), as
+does \(r^q\), since \(q/D\to1\). Squaring and summing gives
+\(\E_{p_2} b_J^2\ge c_\rho V\) for some \(c_\rho>0\).
+Finally \(Np_0\sim1/(\rho D)\), proving \eqref{eq:two}.
+\end{proof}
+
+\paragraph{Why both qualifications matter.}
+Suppose the score equals its conditional mean given the reward.
+At \(p_0\), set \(Y_h(p_0)=Np_0 w(p_0)\) successively for
+\(h=N,\ldots,1\), solving for \(c_{h-1}\). The mean forces the same
+identity at \(h=0\). This gives zero variance at \(p_0\) and normalized
+cost \(Np_0 w(p_0)^2\), of order \(1/D\) for every feasible \(b\).
+
+The normalization by \(L(p)\) also matters. Keep the failure score
+deterministic and multiply the success score by an independent random
+scalar of mean one and second moment \(e^{\gamma D}\), \(\gamma>0\).
+Then \(\eta(p)=e^{-\gamma D}\). Taking \(c=b\) uses only failures,
+so the normalized second moment is
+\[
+ e^{-\gamma D}\frac{p}{1-p}\E_p[(N-J)b_J^2].
+\]
+The construction for \(V\) and the likelihood bound make this at most
+\(C e^{-\gamma D}Np_* V\) throughout the window. Together with
+\eqref{eq:two} this lowers the exponent by exactly \(\gamma\).
+The change reflects the growing scale of a single successful score.
+
+\paragraph{Sharpness over score laws.}
+Both powers \(D^{-4}\) and \(D\) in \eqref{eq:two} occur with
+\(\eta\equiv1\), even at the same budgets. Take \(m\to\infty\),
+\(n=m^2\), and \(\tau=8/(4^{m+1}(m+1)!)\).
+Then \(d=m\), \(D\sim m\), \(\rho=\alpha=1\), and
+\eqref{eq:best} gives \(q=m\) and \(\delta_m\to1\) since
+\(B_{n,m}\to e^{-1/2}\). Also, for \(1\le j\le m\),
+\[
+ \frac{U_j}{U_{j-1}}=\frac{(n-j+1)^2}{n j(m-j+1)}\ge3
+\]
+eventually, using \(j(m-j+1)\le(m+1)^2/4\). Thus \(V\) is comparable
+to \(U_m\), and \(V_1\) to \(mV\), by absolute factors.
+
+First let the score be deterministic given the reward. Use the
+degree-\(m\) interpolant of Section~\ref{sec:upper}. Its error bound
+does not require \(m\ge d(d-1)\), and \(X_j^2\le\cosh^2(1)U_j\).
+For this rule
+\begin{equation}\label{eq:fourth}
+ \E_\pi (N-J)^4 b_J^2\le C\sum_{j=0}^m (N-j)^4 X_j^2\le C V.
+\end{equation}
+Indeed, in the likelihood basis \(P_j/\sqrt{H_j}\) of Section~\ref{sec:energy}, multiplication
+by \(J\) has diagonal \(mp_*+(1-2p_*)j\) and adjacent entries
+\(-\sqrt{p_*(1-p_*)(j+1)(m-j)}\) between orders \(j,j+1\).
+Compare coefficients in
+\((n+1)J L_t=m(1-t)L_t-(1-t)(n+t)\partial_t L_t\).
+The adjacent entries are bounded by one. Thus the matrix for
+multiplication by \((N-J)^2\) has at most five entries in each
+column \(j\), all bounded by \(C(N-j)^2\). Each row also has at
+most five. Cauchy--Schwarz and the geometric bound on \(U_j/U_m\)
+give \eqref{eq:fourth}.
+
+Choose \(c\) backwards so that \(Y_h(p_*)=0\) for \(1\le h\le N\).
+Thus \(c_m=b_m\) and
+\[
+ c_j=b_j+\frac{m-j}{n(j+1)}c_{j+1}\quad(0\le j<m).
+\]
+In the norm on the left of \eqref{eq:fourth} after taking the square
+root, the squared norm of this weighted shift is at most \(16/m\).
+Indeed the squared entry after normalization is
+\(((N-j)/(N-j-1))^4(m-j)/(n(j+1))\).
+The triangle inequality gives \(\E_\pi (N-J)^4 c_J^2\le C V\).
+The mean at \(p_*\) forces \(c_0=w(p_*)/(1-p_*)^m=O(1)\).
+
+For \(y=p/p_*\in(0,1]\) the count zero contribution to the normalized
+second moment is \(O(Np_*)\). We have \(Y_N(p)=0\) and, for \(1\le h\le m\),
+\(Y_h(p)=(N-h)c_h[p/(1-p)-p_* /(1-p_*)]\).
+Use \(\Pr_p(J=j)\le e y^j\pi_j\) and select one failure in the count.
+The remaining contribution is at most
+\[
+ C p_* \sum_{j=1}^m \pi_j(N-j)c_j^2(1-y)^2 y^{j-1}
+ \le \frac{C p_*}{N^2}\,\E_\pi (N-J)^3 c_J^2 .
+\]
+Here \((1-y)^2 y^{j-1}\le 4/(j+1)^2\) by maximization and
+\(N\le(j+1)(N-j)\). As \(V\) grows exponentially by
+\eqref{eq:budget}, the total is \(O(D^{-4}V)\) uniformly.
+
+For the other extreme, keep the success score deterministic and
+add independent centered noise to each failure score with conditional
+second moment \(NL(p)/(1-p)\) for the noise. At \(p_*\), conditional
+variance alone contributes \(N\E_\pi c_J^2\) to the normalized second
+moment. The squared conditional mean contributes
+\(\E_{p_*} Y_K(p_*)^2/(Np_*)\). Their sum controls
+\(\E_\pi(1+J)b_J^2\) up to an absolute factor. Indeed, write
+\[
+ K b_{K-1}=Y_K(p_*)+K c_{K-1}-(N-K)c_K/n .
+\]
+After squaring, averaging and dividing by \(Np_*\), the left side
+gives \(\E_\pi(1+J)b_J^2\) and the last two terms separately cost at
+most \(N\E_\pi c_J^2\) each. Section~\ref{sec:reuse} now forces cost
+at least a constant times \(V_1\), as required. These two laws differ
+only in the noise of the failure scores.
+
 \section{Finite certificates}\label{sec:finite}
 
 The following tests apply for any \(1\le m<n\), independently of the
@@ -567,7 +1264,7 @@ margin test, yet a signed rule fits strictly inside the band.
 
 \begin{table}[htbp]
 \centering
-\caption{Endpoint cost \(M\) at \(m=12\), rounded outwards. The last
+\caption{Costs \(M=\Mw\) at \(m=12\), rounded outwards. The last
 column counts negative entries in the feasible rule of length 13.}
 \label{tab:cases}
 \medskip
@@ -612,8 +1309,7 @@ strictly feasible \(P\). The implications concern the infimum \(M\).
 \end{equation}
 Cauchy--Schwarz gives the first inequality. The open band makes the
 next one strict at each nonzero multiplier, regardless of sign.
-Only the first case permits squaring and division by \(E\) to obtain a
-positive bound. Since all \(H_j>0\), the condition \(E=0\) means that
+The sign of \(L\) must be checked before squaring. Since all \(H_j>0\), the condition \(E=0\) means that
 \(v\) annihilates every polynomial of degree at most \(m\). Strict
 feasibility would force \(0>S\ge L\ge0\), a contradiction even when
 \(L=0\). Thus \(\B=\varnothing\). In all other cases this test alone
@@ -637,6 +1333,35 @@ Equation~\eqref{eq:certificate} rules out the open band, although
 \]
 Any larger tolerance makes this same polynomial strictly feasible.
 
+\paragraph{Completeness of the two tests.}
+Allow real nodes and multipliers. If \(E_m\ge\tau\), the maximizing
+nodes in \eqref{eq:best} for \(j=m+1\) with \(v_i=\ell_i\) give
+\(E=0\) and \(S\ge0\). Conversely, when \(E_m<\tau\), the best
+lower bound \(S^2/E\) with \(S,E>0\) equals \(M\) and uses at most
+\(m+1\) nodes.
+
+To see this, minimize the energy in the closed band. There is a unique
+minimizer \(P_*\) by coercivity and strict convexity. Mixing in a
+strictly feasible polynomial shows \(\cost(P_*)=M\).
+As in the alternation argument, there are at most \(m+2\) contacts.
+If there were \(m+2\), both endpoints and all \(m\) interior stationary
+points would be contacts. Consecutive contacts with the same error
+would force another stationary point between them. Alternation would
+then imply \(E_m=\tau\), a contradiction.
+
+At each contact \(x_i\) let \(s_i=1\) on the lower bound and
+\(s_i=-1\) on the upper bound. If \(s_i H(x_i)>0\) at all contacts for a polynomial \(H\) of degree at most \(m\),
+then \(P_*+\epsilon H\) is feasible for small \(\epsilon>0\) by
+compactness, so \(\langle P_*,H\rangle_{\cost}\ge0\).
+This extends to weak inequalities by adding an arbitrarily small
+multiple of a strictly inward direction. Evaluation at the contacts
+maps polynomials of degree at most \(m\) onto all vectors of contact
+values by interpolation. Thus the functional vanishes on the kernel of this map
+and has the form \(\sum_i v_i H(x_i)\) with \(s_i v_i\ge0\).
+Hence \(P_*=W_v\) and \(E=S=M>0\). This also shows why locating
+approximate contacts can yield close bounds without solving for the
+exact optimizer.
+
 \subsection{Rational witnesses and a check over the entire window}
 
 The verifier uses \(0,1\) and respectively two, four and six interior
@@ -645,6 +1370,7 @@ distinct nodes the monomial evaluation matrix has full row rank by
 the Vandermonde determinant. Since \(H_j>0\), the kernel \(K\) is
 then positive definite. All three nonzero witnesses have \(E>0\).
 
+\newpage
 \paragraph{Constructing the witnesses.}
 The interior nodes were located numerically by seeking alternating
 contacts. The verifier treats their decimal expansions as exact
@@ -712,54 +1438,182 @@ If \(W_v(1-kp)=\sum_{j=0}^m c_jp^j\), reconstruct the rule as
 Counting successful subsets gives
 \(\E_p\binom Jj=\binom mj p^j\). The verifier compares the two
 polynomials at \(m+1\) distinct points and checks the endpoint cost
-by direct binomial summation. Neither certificate requires optimal
-nodes or a prescribed number of contacts.
+by direct binomial summation. In each row the lower bound satisfies
+\((1-mp_*)L^2/E\ge\pi_0(1+\tau)^2\). Since \(|b_0|<1+\tau\) for
+every feasible rule, the test in Section~\ref{sec:last} gives
+\(M=\Mw\) for all three examples.
 
 For the two prompts in Section~\ref{sec:model}, the verifier checks
 \(\mu^\top G\mu>0\) and \mbox{\(u^\top G\mu<0<u^\top Gz\)} in
 each row of Table~\ref{tab:cases}. Thus the signed update restores a
 positive \pass{} derivative.
 
-\subsection{Reproduction and scope}
+\subsection{Verification and scope}
 
-Run \texttt{python3 -I -B verify.py} to reproduce Table~\ref{tab:cases},
-the derivative signs and the three interior violations. All checks use
-integer and rational arithmetic from the Python standard library.
+The rational computations in the companion program certify the three
+intervals, the signs of the directional derivatives and the interior
+violations. They also test the angle construction, the likelihood
+transform, the norm of individual divided differences and the budget
+estimates on finite inputs. Direct enumeration of small groups checks
+the cross terms in \eqref{eq:reuse} and the conditional means in
+Section~\ref{sec:baseline}.
 
-\paragraph{Angles and costs.}
-The program constructs the positive masses in \eqref{eq:pair}, checks
-both signs of the margin and distinguishes an attained zero from a
-sequence tending to zero. It enumerates 1,074 nonnegative rules with
-\(2\le n\le6\), \(1\le m<n\), \(b_i\in\{0,1,2\}\) and \(b_0>0\).
-It also checks five likelihood Gram matrices and their inverse
-transformations, and constructs 15 exact minimizers for individual
-divided differences.
+The accompanying Lean 4 proofs establish Theorems~\ref{thm:angle}
+and~\ref{thm:cost} as stated. The proof of the latter uses Taylor
+truncation and equally spaced differences. The comparison
+\eqref{eq:comparison}, the correction at \(\lambda=D\) and the results of
+Sections~\ref{sec:budget} and~\ref{sec:finite} are outside these formal statements.
 
-\paragraph{The transition.}
-For \(D\in\{16,32,64,128,256,1024\}\), use \(m=D^3\),
-\(\lambda/D\in\{7/8,1,9/8\}\) and \(j\in\{d-1,d,D\}\).
-With \(a_*=(j+1)/\lambda<17\), the recurrence before \eqref{eq:dual}
-bounds every successive ratio beyond offset 16 by \(a_*/17\). In all
-54 cases the verifier confirms
+\paragraph{A hard cap versus an expected budget.}
+For the independent pilot, stopping early with a hard cap of \(m\)
+cannot improve either infimum. Suppose a rule sees only successive
+Bernoulli outcomes and independent randomness. Pad the sequence to
+\(m\) trials and average its output given the total count. The order
+given the count is uniform for every \(p\), so the resulting count
+rule preserves the mean and cannot increase any second moment.
+
+With only an expected budget \(m\) at every \(p\in I_k\), the optimal
+window cost is instead of order \(n/m\) as \(\tau\to0\).
+With probability \(m/n\) run \(n\) trials and pay \(n/m\) if all fail.
+Otherwise pay zero, skipping the trials when the run is not selected.
+This inverse probability weight \cite{ht} has mean \(F(p)\) and second moment
+\((n/m)F(p)\). For the converse, couple the runs at zero and \(p_*\)
+using the same internal randomness. If the run at zero takes \(T_0\)
+trials, their outputs can differ only if a success occurs by \(T_0\)
+in the other sequence. This event has probability at most
+\(p_*\E T_0\le m/k\). If the worst second moment is \(C\), then
+Cauchy--Schwarz gives
 \[
- \sum_{r=0}^{m-j}R_{j,r}
- \le\sum_{r=0}^{16}R_{j,r}+R_{j,16}\frac{a_*}{17-a_*}<4 .
+ 1-\tau-(1+\tau)C_n\le w(0)-w(p_*)\le 2\sqrt{Cm/k}.
 \]
-These computations check finite instances. The universal margin
-criterion and the asymptotic law follow from the analytic proofs.
+Since \(C_n\le4/9\), the left side stays bounded away from zero.
 
-\paragraph{Scope.}
-The results concern local expected progress with an independent pilot.
-They do not establish improvement at a finite learning rate or along
-an optimization trajectory. The cost covers the pilot weight alone.
-A second moment for the full stochastic gradient would also require
-assumptions on the gradient estimator.
+\paragraph{Scope of the guarantee.}
+The margin concerns an expected direction at one parameter value.
+The pilot may be expensive even when that direction is well aligned.
+For instance, at the endpoint an independent unbiased gradient
+estimate \(\widehat v\) with finite second moment satisfies
+\(\E\|b_J\widehat v\|_2^2=\cost(W)\E\|\widehat v\|_2^2\).
+A conclusion about a full update also requires control of the
+gradient estimates and their dependence across prompts. A guarantee for a finite
+learning rate requires information away from the evaluation point.
 
-\pdfbookmark[1]{AI Disclosure}{disclosure}
-\section*{AI Disclosure}
-\begingroup
-\hyphenpenalty=10000
-Peiwei Wu and Qian Peng conceived the research program, formulated the conceptual framework, algorithmic design, and theoretical analysis, reviewed and revised the manuscript, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
-\par\endgroup
+\section*{Author contributions and use of AI}
+Peiwei Wu and Qian Peng conceived the research program, shaped the
+framework and proof strategy, and take responsibility for the content
+of the paper. AI assistants (Antigravity and Codex) contributed to proof
+exploration, verification scripting, Lean 4 formalization, and
+manuscript drafting.
+
+\begin{thebibliography}{99}
+\small
+\setlength{\itemsep}{1pt}
+
+\bibitem{alman}
+A.~Aggarwal and J.~Alman.
+\href{https://doi.org/10.4230/LIPIcs.CCC.2022.22}{Optimal-degree
+polynomial approximations for exponentials and Gaussian kernel density
+estimation}. In \emph{CCC}, LIPIcs 234, article 22, 2022.
+
+\bibitem{alpan}
+G.~Alpan and M.~Zinchenko.
+\href{https://doi.org/10.1007/s00365-025-09717-4}{Lower bounds for
+weighted Chebyshev and orthogonal polynomials}.
+\emph{Constr. Approx.} 63(1), 1--29, 2026.
+
+\bibitem{barakat}
+A.~Barakat, S.~Chakraborty, K.~Pahwa, and A.~S.~Bedi.
+\href{https://arxiv.org/abs/2602.21189}{Prompt interference in LLM
+post-training: Why Pass@\(k\) optimization can degrade Pass@1}.
+\emph{NeurIPS}, 2026.
+
+\bibitem{evaluation}
+M.~Chen et al.
+\href{https://arxiv.org/abs/2107.03374}{Evaluating large language
+models trained on code}. arXiv:2107.03374, 2021.
+
+\bibitem{training}
+Z.~Chen, X.~Qin, Y.~Wu, Y.~Ling, Q.~Ye, W.~X.~Zhao, and G.~Shi.
+\href{https://arxiv.org/abs/2508.10751}{Pass@\(k\) training for
+adaptively balancing exploration and exploitation of large reasoning
+models}. arXiv:2508.10751, 2025.
+
+\bibitem{forecast}
+P.~Dewasurendra.
+\href{https://doi.org/10.5281/zenodo.22061076}{Extrapolation is an
+assumption: Sharp limits for Pass@\(k\) forecasting}. Zenodo, 2026.
+
+\bibitem{gustafson}
+K.~Gustafson.
+\href{https://doi.org/10.1090/S0002-9904-1968-11974-3}{The angle of
+an operator and positive operator products}.
+\emph{Bull. Amer. Math. Soc.} 74(3), 488--492, 1968.
+
+\bibitem{angle}
+K.~Gustafson.
+\href{https://doi.org/10.12697/ACUTM.2010.14.05}{On my Min-Max
+Theorem (1968) and its consequences}.
+\emph{Acta Comment. Univ. Tartu. Math.} 14, 45--51, 2010.
+
+\bibitem{ht}
+D.~G.~Horvitz and D.~J.~Thompson.
+\href{https://doi.org/10.1080/01621459.1952.10483446}{A generalization
+of sampling without replacement from a finite universe}.
+\emph{J. Amer. Statist. Assoc.} 47(260), 663--685, 1952.
+
+\bibitem{rkhs}
+A.~Jung, S.~Schmutzhard, and F.~Hlawatsch.
+\href{https://doi.org/10.1109/TIT.2014.2317176}{The RKHS approach to
+minimum variance estimation revisited: Variance bounds, sufficient
+statistics, and exponential families}.
+\emph{IEEE Trans. Inform. Theory} 60(7), 4050--4065, 2014.
+
+\bibitem{dlmf}
+NIST Digital Library of Mathematical Functions.
+\href{https://dlmf.nist.gov/3.11}{Section 3.11},
+\href{https://dlmf.nist.gov/18.19\#T1}{Table 18.19.1}, and
+\href{https://dlmf.nist.gov/18.23\#E3}{Eq.~(18.23.3)}.
+
+\bibitem{singh}
+P.~Singh and P.~Singh.
+\href{https://arxiv.org/abs/2609.09245}{What fixed-rollout
+pass@\(k\) evaluations can identify}. arXiv:2609.09245, 2026.
+
+\bibitem{tang}
+Y.~Tang, K.~Zheng, G.~Synnaeve, and R.~Munos.
+\href{https://proceedings.mlr.press/v267/tang25o.html}{Optimizing
+language models for inference time objectives using reinforcement
+learning}. In \emph{ICML}, PMLR 267, 59066--59085, 2025.
+
+\bibitem{shaping}
+C.~Thrampoulidis, S.~Mahdavi, and W.~Deng.
+\href{https://openreview.net/forum?id=R1RhBFUk8t}{Advantage shaping
+as surrogate reward maximization: Unifying Pass@\(K\) policy gradients}.
+\emph{Trans. Mach. Learn. Res.}, 2026.
+
+\bibitem{pkpo}
+C.~Walder and D.~T.~Karkhanis.
+\href{https://proceedings.neurips.cc/paper_files/paper/2025/hash/df8a1a6306c3bcc89f6078759feadf62-Abstract-Conference.html}{Pass@\(K\)
+policy optimization: Solving harder reinforcement learning problems}.
+\emph{Adv. Neural Inf. Process. Syst.} 38, 152416--152445, 2025.
+
+\bibitem{zeng}
+G.~Zeng, Z.~Zhou, D.~Arora, and A.~Zanette.
+\href{https://proceedings.mlr.press/v306/zeng26z.html}{Shrinking the
+variance: Shrinkage baselines for reinforcement learning with verifiable
+rewards}. In \emph{ICML}, PMLR 306, 153814--153844, 2026.
+
+\bibitem{zhang}
+X.~Zhang.
+\href{https://arxiv.org/abs/2612.14065}{Which way does the bias go?
+The implied objectives of reward-dependent sampling in RLVR}.
+arXiv:2612.14065, 2026.
+
+\bibitem{zheng}
+Y.~Zheng.
+\href{https://arxiv.org/abs/2605.30154}{RL2ML: Finite-rollout surrogate
+objectives from reinforcement learning to maximum likelihood}.
+arXiv:2605.30154, 2026.
+\end{thebibliography}
 
 \end{document}

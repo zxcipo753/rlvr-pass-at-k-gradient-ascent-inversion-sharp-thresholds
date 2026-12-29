@@ -57,7 +57,7 @@ def solve(matrix, rhs):
     return sol
 
 
-# The three R13-B3 parameter sets. Interior nodes were located numerically
+# The interior nodes of the three examples were located numerically
 # by looking for alternating contacts with zero derivative of W/f.
 # Each string below is an exact rational witness, with endpoints added later.
 CASES = (
@@ -171,9 +171,16 @@ def finite_case(n, root, interior):
     assert signal > 0
     lower = signal**2/dual_norm_sq
     assert 0 < lower <= cost and (cost-lower)*10**15 < lower
+    # The endpoint test applies to every rule in the strict band.
+    assert (1-Q(m, k))*lower >= Q(n, k)**m*(1+tau)**2
     places = 18-len(str(cost//1))
+    row = {49: ("3.54566361253868677", "3.54566361253868678", 11),
+           193: ("4573.38169097242419", "4573.38169097242420", 10),
+           769: ("1784311591.82507079", "1784311591.82507080", 9)}
+    assert (outward(lower, places, False), outward(cost, places, True),
+            sum(v < 0 for v in b)) == row[k]
     print(f"k={k} m={m} sqrt_kappa={root} roots={len(interior)} "
-          f"M in [{outward(lower, places, False)}, {outward(cost, places, True)}] "
+          f"M=M_win in [{outward(lower, places, False)}, {outward(cost, places, True)}] "
           f"negative_weights={sum(v < 0 for v in b)} inversion=PASS")
     return lower, cost
 
@@ -246,6 +253,15 @@ def check_kernel(m, n):
     for j, col in enumerate(cols):
         assert [dot([p*x for p, x in zip(pi, col)], y) for y in cols] == [
             H[j] if j == l else 0 for l in range(m+1)]
+        # Three-term recurrence for multiplication by the count.
+        for i, x in enumerate(col):
+            lhs = (n+1)*i*x
+            rhs = (m+(n-1)*j)*x
+            if j:
+                rhs -= (m-j+1)*cols[j-1][i]
+            if j < m:
+                rhs -= n*(j+1)*cols[j+1][i]
+            assert lhs == rhs
     # Test the inverse map with nonzero coefficients through degree m.
     a = [Q((-1)**j, j+1) for j in range(m+1)]
     b = count_rule(a, m, n)
@@ -322,7 +338,173 @@ def check_transition():
           "rho=7/8,1,9/8, D=16..1024 (six sizes) PASS")
 
 
+def check_boundaries():
+    # Exact contact and annihilator at m=1, n=2. Both endpoints of
+    # the test are attained: one cannot close the tolerance band.
+    xs = [Q(0), Q(2, 5), Q(1)]
+    v = [3, -5, 2]
+    f = [((2+x)/3)**2 for x in xs]
+    assert sum(v) == dot(xs, v) == 0
+    for tau, expected in [(Q(1, 49), Q(0)), (Q(256, 128**2+1), Q(7682, 245775))]:
+        assert dot([z-tau*abs(z) for z in v], f) == expected
+    for t in xs + [Q(1, 3), Q(5, 7)]:
+        p = 48*(4+5*t)/441
+        assert 441*p-48*(2+t)**2 == 48*t*(1-t)
+        assert 50*(2+t)**2-441*p == 2*(5*t-2)**2
+    assert Q(127, 96)**3 > Q(145, 63)
+    assert Q(3, 2)**2 == Q(5+1, 5-1)**2
+    assert 1-Q(4, 9)-Q(1, 4)*(1+Q(4, 9)) > Q(1, 6)
+    # Here q=d=J_*=2. The last constraint is indispensable.
+    n, m, tau = 3, 2, Q(1, 40)
+    assert 4**2*factorial(2)*tau < 8 <= 4**3*factorial(3)*tau
+    xs = [Q(0), Q(1, 2), Q(1)]
+    f = [((n+x)/(n+1))**n for x in xs]
+    assert dot([1, -2, 1], f)/dot([1, 2, 1], f) == Q(3, 101) > tau
+    upper = 2*prod(1-Q(i, n) for i in range(3))/(4**3*factorial(3)*f[0])
+    assert upper == Q(2, 729) < tau and min(m, 12*n//m) == 2
+    # Both sides of the borderline m=d-1, using the two explicit
+    # Chebyshev bounds. Keep d fixed while moving tau.
+    for d in (4, 8, 16, 32, 64):
+        m = d-1
+        n = d*m
+        C = Q(n, n+1)**n
+        B = prod(1-Q(i, n) for i in range(d))
+        c = 4**d*factorial(d)
+        small, large = Q(2, (d+1)*c), Q(7, c)
+        for tau in (small, large):
+            assert c*tau < 8 <= 4*(d+1)*c*tau
+        assert small < 2*C*B/c <= 2*B/(C*c) < large
+        # Check the corrected energy by two independent recurrences.
+        U = Q(1)
+        for j in range(m+1):
+            b = prod(1-Q(i, n) for i in range(j))
+            assert U == b*b*n**j/(factorial(j)**2*comb(m, j))
+            if j < m:
+                U *= Q((n-j)**2, n*(j+1)*(m-j))
+    print("open band, small budgets and finite order costs PASS")
+
+
+def check_reuse():
+    # Success scores are -1 and 3 with equal conditional probability.
+    # The failure score centers the score distribution. Enumerate
+    # each outcome of the entire group, including the dependent terms.
+    for m, n in [(1, 2), (2, 3), (3, 7), (5, 8), (6, 30)]:
+        N = m+1
+        p = Q(1, n+1)
+        trials = [(0, -p/(1-p), 1-p), (1, -1, p/2), (1, 3, p/2)]
+        assert sum(s*h for _, s, h in trials) == 0
+        v = sum(r*s*h for r, s, h in trials)
+        L = sum(r*s*s*h for r, s, h in trials)
+        eta = v*v/(p*L)
+        a = [Q((-1)**j, 1+j) for j in range(N)]
+        b = count_rule(a, m, n)
+        mean, second = Q(0), Q(0)
+        for group in product(trials, repeat=N):
+            k = sum(r for r, _, _ in group)
+            g = sum(r*s*b[k-r] for r, s, _ in group)/N
+            prob = prod(h for _, _, h in group)
+            mean += prob*g
+            second += prob*g*g
+        pi = law(m, p)
+        assert mean == v*a[0]
+        score = dot(pi, [(1+eta*i)*x*x for i, x in enumerate(b)])
+        assert N*second/L == score
+        X2 = [x*x/h for x, h in zip(a, kernel_weights(m, n))]
+        diff = dot(law(m-1, p), [(y-x)**2 for x, y in zip(b, b[1:])])
+        assert dot(range(N), X2) == m*p*(1-p)*diff
+        energy = dot([1+eta*j for j in range(N)], X2)
+        assert energy/3 <= score <= 3*energy
+    print("shared score update and weighted energy PASS")
+
+
+
+def check_baselines():
+    """Enumerate raw scores and rewards before conditioning on the count."""
+    for m in (2, 3, 4):
+        n, N = m*m, m+1
+        p0, z = Q(1, n+1), Q(m-1, m)
+        b = [Q((-3)**j, j+1) for j in range(N)]
+        mu = dot(law(m, p0), b)
+        # One recursion makes the estimate constant, the other kills
+        # the nonzero counts. The final equation at count zero is forced.
+        def cancel(target):
+            c = [Q(0)]*N
+            for h in range(N, 0, -1):
+                rem = (N-h)*c[h]/n if h < N else 0
+                c[h-1] = b[h-1] + (rem-N*p0*target)/h
+            return c
+        flat, sparse = cancel(mu), cancel(0)
+        assert flat[0] == (1-p0)*mu
+        assert sparse[0]*(1-p0)**m == mu
+        for p in (p0, z*p0, z*z*p0):
+            pi = law(m, p)
+            w = dot(pi, b)
+            for kind, c in [('constant', flat), ('sparse', sparse),
+                            ('noisy failure', sparse), ('failure only', b)]:
+                # v = 1. Split the noisy outcome using rational masses.
+                L = 1/p
+                trials = [(1, 1/p, p), (0, -1/(1-p), 1-p)]
+                if kind == 'noisy failure':
+                    a = N*L/(1-p)
+                    r = (1-p)/(2*a)
+                    trials = trials[:1] + [(0, -1/(1-p)+a, r),
+                                          (0, -1/(1-p)-a, r),
+                                          (0, -1/(1-p), 1-p-2*r)]
+                elif kind == 'failure only':
+                    trials = [(1, 0, p/2), (1, 2/p, p/2), trials[-1]]
+                    L = 2/p
+                assert min(t[-1] for t in trials) > 0
+                assert sum(s*r for _, s, r in trials) == 0
+                assert sum(h*s*s*r for h, s, r in trials) == L
+                means, second = [Q(0)]*(N+1), Q(0)
+                for group in product(trials, repeat=N):
+                    h = sum(r for r, _, _ in group)
+                    prob = prod(t for _, _, t in group)
+                    g = sum((r*b[h-r]-c[h-r])*s for r, s, _ in group)/N
+                    means[h] += prob*g
+                    second += prob*g*g
+                assert sum(means) == w
+                costs = Q(0)
+                for h, mass in enumerate(law(N, p)):
+                    success = h*(b[h-1]-c[h-1]) if h else 0
+                    failure = (N-h)*p*c[h]/(1-p) if h < N else 0
+                    pred = (success+failure)/(N*p)
+                    assert means[h] == mass*pred
+                    costs += mass*pred*pred
+                    if kind == 'constant' and p == p0:
+                        assert pred == mu
+                    if kind == 'sparse' and h:
+                        tail = (N-h)*c[h] if h < N else 0
+                        assert pred == tail*(p/(1-p)-Q(1, n))/(N*p)
+                extra = N*dot(pi, [x*x for x in c]) if kind == 'noisy failure' else 0
+                assert N*(second-costs)/L == extra
+                if kind == 'failure only':
+                    assert N*second/L == p/(2*(1-p))*dot(
+                        pi, [(N-j)*x*x for j, x in enumerate(b)])
+            # Re-expand the Bernstein mean about a different reference law.
+            t0 = 1-(n+1)*p
+            W = [dot(law(m, (1-t)/(n+1)), b)
+                 for t in (t0+Q(j, m+1) for j in range(m+1))]
+            nodes = [Q(i, m+1) for i in range(m+1)]
+            # Interpolation by products, allowing extrapolation.
+            a = [Q(0)]*(m+1)
+            for i, x in enumerate(nodes):
+                terms = [W[i]]
+                for y in nodes:
+                    if x != y:
+                        terms = [(u-y*v)/(x-y) for u, v in
+                                 zip([0]+terms, terms+[0])]
+                a = [u+v for u, v in zip(a, terms)]
+            energy = sum(v*v*((n+1)**2*p*(1-p))**j/comb(m, j)
+                         for j, v in enumerate(a))
+            assert energy == dot(pi, [x*x for x in b])
+    print("count baselines, conditional means, noise and recentering PASS")
+
+
 if __name__ == "__main__":
+    check_baselines()
+    check_boundaries()
+    check_reuse()
     check_angles()
     for dims in [(1, 2), (5, 7), (12, 48), (12, 192), (12, 768)]:
         check_kernel(*dims)
@@ -331,4 +513,4 @@ if __name__ == "__main__":
     for args in CASES:
         finite_case(*args)
     print("window: all three endpoint-preserving interior violations rejected PASS")
-    print("PASS RWI-C7B-03 / R13-B3 (finite certificates only)")
+    print("PASS (finite certificates only)")
